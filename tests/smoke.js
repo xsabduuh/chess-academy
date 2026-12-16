@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v13") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v13 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v14") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v14 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -336,6 +336,7 @@ function makeWindow(seed) {
   ok(!!w2.document.documentElement.style.getPropertyValue('--app-h'), 'ارتفاع التطبيق مضبوط على مقاس النافذة الفعلي: ' + w2.document.documentElement.style.getPropertyValue('--app-h'));
   ok(read('css/style.css').includes('height:var(--app-h,100dvh)') && read('css/style.css').includes('body{position:fixed;inset:0'), 'هيكل التطبيق يملأ الشاشة بالضبط بلا فراغ سفلي');
   ok(read('js/board.js').includes("classList.add('moving')") && read('js/board.js').includes('hop') && read('js/board.js').includes('promoSwap'), 'أنميشن القطع: طبقة حركة وقفزة حصان وترقية منزلقة');
+  ok(read('js/app.js').includes('1050+Math.random()') && read('js/board.js').includes('pulseSquare') && read('js/board.js').includes('durScale') && css.includes('enginePulse'), 'إيقاع المحرك طبيعي: تأخير تفكير وانزلاق أبطأ ونبضة على مربع الوصول');
 
   w2.location.hash = '#home'; await sleep(250);
   ok(!!w2.document.querySelector('.ios-large-title h1'), 'العنوان الكبير في الرئيسية');

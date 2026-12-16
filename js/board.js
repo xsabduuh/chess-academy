@@ -77,10 +77,16 @@
     this.lastMove=hist.length? {from:hist[hist.length-1].from,to:hist[hist.length-1].to} : null;
     this.syncPieces(true); this.renderSquares(); return m;
   };
-  Board.prototype.moveUci=function(u){
+  Board.prototype.moveUci=function(u,durScale){
     var m=this.game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});
-    if(m){ this.lastMove={from:m.from,to:m.to}; this.selected=null; this.legal=[]; this.syncPieces(true); this.renderSquares(); }
+    if(m){ this.lastMove={from:m.from,to:m.to}; this.selected=null; this.legal=[]; this.syncPieces(true,durScale); this.renderSquares(); }
     return m;
+  };
+  /* نبضة ذهبية على مربع الوصول ليرى اللاعب أين لعب المحرك */
+  Board.prototype.pulseSquare=function(sq){
+    var el=this.squareEls[sq]; if(!el) return;
+    el.classList.remove('engine-pulse'); void el.offsetWidth; el.classList.add('engine-pulse');
+    setTimeout(function(){ el.classList.remove('engine-pulse'); },950);
   };
   Board.prototype.setArrows=function(arrows){ this.arrows=arrows||[]; this.renderArrows(); };
   Board.prototype.highlight=function(sq){ this.highlightSq=sq; this.renderSquares(); };
@@ -173,15 +179,15 @@
     this.threatOverride=!!on;
     this.renderSquares();
   };
-  Board.prototype.positionPiece=function(p,animate){
+  Board.prototype.positionPiece=function(p,animate,durScale){
     var d=this.displayXY(p.sq);
     var dist=0;
     if(p._dx!=null){ var ddx=d.x-p._dx, ddy=d.y-p._dy; dist=Math.sqrt(ddx*ddx+ddy*ddy); }
     p._dx=d.x; p._dy=d.y;
     if(!animate){ p.el.style.transition='none'; }
     else if(dist>0){
-      /* مدة الانزلاق تتناسب مع المسافة: نقلة قصيرة سريعة ونقلة طويلة سلسة بلا قفز */
-      var dur=Math.round(Math.min(360,Math.max(180,150+dist*55)));
+      /* مدة الانزلاق تتناسب مع المسافة؛ نقلات المحرك أبطأ (durScale) ليراها اللاعب بوضوح */
+      var dur=Math.round(Math.min(650,Math.max(180,150+dist*55)*(durScale||1)));
       p.el.style.transitionDuration=dur+'ms,200ms';
       p.el.classList.add('moving');
       if(p.type==='n'){ p.el.style.setProperty('--hop-dur',dur+'ms'); p.el.classList.add('hop'); }
@@ -193,7 +199,7 @@
     p.el.classList.toggle('edge-a',d.x===0);
     if(!animate){ void p.el.offsetWidth; p.el.style.transition=''; p.el.style.transitionDuration=''; }
   };
-  Board.prototype.syncPieces=function(animate){
+  Board.prototype.syncPieces=function(animate,durScale){
     var board=this.game.board();
     var desired={};
     for(var r=0;r<8;r++) for(var f=0;f<8;f++){ var pc=board[r][f]; if(pc) desired[FILES[f]+(8-r)]=pc; }
@@ -217,11 +223,11 @@
         used[found.id]=true;
         var moved=found.sq!==sq;
         found.sq=sq;
-        self.positionPiece(found,animate&&moved);
+        self.positionPiece(found,animate&&moved,durScale);
         if(promoSwap){
           found.type=promoSwap;
           (function(pp,nt){
-            var wait=animate?300:0;
+            var wait=animate?Math.round(300*(durScale||1)):0;
             setTimeout(function(){ pp.el.innerHTML=pieceSVG(nt,pp.color); pp.el.setAttribute('aria-label',NAMES[nt]); pp.el.classList.remove('pop-in'); void pp.el.offsetWidth; pp.el.classList.add('pop-in'); },wait);
           })(found,promoSwap);
         }

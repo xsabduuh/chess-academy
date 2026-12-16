@@ -955,8 +955,8 @@
         bindThreatBtn('playThreat',function(){ return board; });
         document.getElementById('pgnBtn').addEventListener('click',function(){ UI.copyText(board.game.pgn(),'تم نسخ نقلات المباراة'); });
         if(cfg.clock&&!gameOver) startClock();
-        if(!saved&&cfg.side==='b') later(engineMove,600);
-        else if(saved&&!saved.over&&board.game.turn()!==cfg.side) later(engineMove,500);
+        if(!saved&&cfg.side==='b') later(engineMove,1000);
+        else if(saved&&!saved.over&&board.game.turn()!==cfg.side) later(engineMove,900);
       } else {
         var paused=false;
         document.getElementById('botToggle').addEventListener('click',function(){ paused=!paused; this.textContent=paused?'استئناف':'إيقاف مؤقت'; });
@@ -967,8 +967,8 @@
           if(board.game.game_over()){ endGame(board.game.in_checkmate()? (board.game.turn()==='w'?'0-1':'1-0') : '1/2-1/2','انتهت المباراة'); return; }
           Engine.bestMoveAsync(board.game.fen(),2,20,function(res){
             if(gameOver) return;
-            if(res&&res.uci){ board.moveUci(res.uci); UI.Sound.move(); updateBars(); }
-            botTimer=setTimeout(botStep,650);
+            if(res&&res.uci){ var bm=board.moveUci(res.uci,1.4); UI.Sound[bm&&bm.captured?'capture':'move'](); updateBars(); }
+            botTimer=setTimeout(botStep,950);
           });
         })();
       }
@@ -1012,7 +1012,8 @@
       updateBars(); savePlay();
       if(checkEnd()) return;
       updateStatus('المحرك يفكر...');
-      later(engineMove,450);
+      /* إيقاع طبيعي: وقت كافٍ ليرى اللاعب نقلته تستقر ثم يلاحظ نقلة المحرك */
+      later(engineMove,1050+Math.random()*450);
     }
     function engineMove(){
       if(gameOver) return;
@@ -1021,7 +1022,8 @@
       if(!moves.length){ checkEnd(); return; }
       function apply(u){
         if(gameOver||!u) return;
-        board.moveUci(u); UI.Sound.move(); updateBars(); savePlay();
+        var mm=board.moveUci(u,1.7); UI.Sound[mm&&mm.captured?'capture':'move'](); updateBars(); savePlay();
+        later(function(){ board.pulseSquare(u.slice(2,4)); },420);
         if(checkEnd()) return;
         updateStatus(board.game.in_check()? 'كش! دورك للدفاع' : 'دورك');
       }
