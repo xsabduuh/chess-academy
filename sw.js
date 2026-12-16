@@ -1,9 +1,9 @@
 /* عامل الخدمة: هيكل أساسي مخزن مسبقاً، بيانات وقطع تُخزن عند أول جلب، وصفحة HTML بتحديث خلفي */
-var CACHE = 'chess-academy-v3';
+var CACHE = 'chess-academy-v4';
 var CORE = [
   '.', 'index.html', 'css/style.css', 'manifest.json', 'assets/icons/icon.svg',
   'js/vendor/chess.js', 'js/storage.js', 'js/engine.js', 'js/engine-worker.js', 'js/loader.js',
-  'js/pieces-data.js', 'js/board.js', 'js/render.js', 'js/app.js'
+  'js/pieces-data.js', 'js/icons.js', 'js/board.js', 'js/render.js', 'js/app.js'
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));

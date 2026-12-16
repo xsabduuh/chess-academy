@@ -3,7 +3,7 @@
   var KEY='chess_academy_v1';
   function todayKey(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function defaults(){
-    return { xp:0, gems:0, lessonsDone:{}, quizBest:{}, activity:{}, lastActive:null, streak:0, bestStreak:0,
+    return { xp:0, gems:0, lessonsDone:{}, lessonStars:{}, quizBest:{}, activity:{}, lastActive:null, streak:0, bestStreak:0,
       settings:{ boardTheme:'classic', sound:true }, plan:null, dailyGoal:15,
       daily:{ date:null, xp:0, lessons:0, puzzles:0, openings:0, games:0 },
       puzzles:{ attempts:0, correct:0, rating:600, streak:0, bestStreak:0, solved:{}, mistakes:[], dailyDone:{} },
