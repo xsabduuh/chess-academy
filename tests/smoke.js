@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v9") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v9 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v10") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v10 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -184,9 +184,9 @@ function makeWindow(seed) {
   ok(/\.topbar\{[^}]*min-width:0/.test(css) && /\.bottom-nav\{[^}]*min-width:0/.test(css), 'الترويسة والتنقل قابلان للانكماش');
   ok(css.includes('overflow-x:clip'), 'قص الفيض الأفقي على مستوى الصفحة');
   ok(css.includes('.stat-pill.shield{display:none}'), 'حبة المستوى مخفية على الهواتف الضيقة فلا تُقص');
-  ok(css.includes('minmax(320px,1fr)'), 'شبكة الدورات بعرض أدنى أوسع');
-  ok(/\.course-card-text\{[^}]*flex:1 1 auto[^}]*min-width:0/.test(css), 'نص بطاقة الدورة يملأ البطاقة');
-  ok(/\.course-card-head\{[^}]*grid-template-columns:54px minmax\(0,1fr\)/.test(css), 'رأس البطاقة شبكة بأيقونة ونص مرن');
+  ok(css.includes('.course-row .row-value'), 'صفوف الدورات المجمعة بقيمة نسبة مئوية');
+  ok(/\.row-text\{[^}]*flex:1 1 auto[^}]*min-width:0/.test(css), 'نص صف الدورة يملأ الصف');
+  ok(css.includes('.group-row+.group-row::before'), 'فواصل شعرية بين صفوف الدورات');
   ok(/\.node-sheet-back\{[^}]*position:fixed[^}]*align-items:flex-end/.test(css), 'بطاقة العقدة مثبتة أسفل الشاشة');
   ok(css.includes('sheetUp'), 'حركة انزلاق البطاقة السفلية');
   ok(/\.coach\{[^}]*padding:2px 6px/.test(css) && /\.coach-bubble\{[^}]*min-width:0/.test(css), 'المدرب داخل الحواف عند العروض الضيقة');
@@ -201,11 +201,11 @@ function makeWindow(seed) {
   ok(appSrc.indexOf('play-board-section') < appSrc.indexOf("setupHTML+'<h3>النقلات</h3>"), 'الرقعة قبل بطاقة الإعداد في صفحة اللعب');
 
   w2.location.hash = '#courses'; await sleep(250);
-  const cardText = w2.document.querySelector('.course-card .course-card-text');
-  ok(!!cardText && cardText.textContent.length > 20, 'نص بطاقة الدورة موجود كاملاً');
-  const cardHead = w2.document.querySelector('.course-card .course-card-head');
-  ok(cardHead && cardHead.children.length === 2, 'رأس البطاقة: أيقونة ونص فقط بلا شارة تزاحم النص');
-  ok(!!w2.document.querySelector('.course-card .meta-row .badge.free'), 'شارة مجاني في صف البيانات لا في الرأس');
+  const courseRows = w2.document.querySelectorAll('.course-row');
+  ok(courseRows.length === 6, 'الدورات صفوف مجمعة: ' + courseRows.length);
+  ok([...courseRows].every(r => r.querySelector('.icon-tile.sm svg') && r.querySelector('.row-chevron svg') && r.querySelector('.row-value')), 'كل صف دورة ببلاطة أيقونة وسهم ونسبة');
+  ok(!!courseRows[0] && courseRows[0].textContent.includes('درساً') && courseRows[0].textContent.includes('٪'), 'صف الدورة يعرض الدروس والنسبة');
+  ok(!w2.document.querySelector('.course-card'), 'لا بطاقات دورات كبيرة بعد الآن');
 
   w2.location.hash = '#course/basics'; await sleep(250);
   const trackDs = [...w2.document.querySelectorAll('.duo-path path.track')].map(p => p.getAttribute('d'));
@@ -378,10 +378,78 @@ function makeWindow(seed) {
   ok(!w2.document.body.classList.contains('sheet-open'), 'إغلاق الورقة يعيد الخلفية');
 
   w2.document.querySelector('[data-route="more"]').click(); await sleep(60);
-  ok(!!w2.document.querySelector('.modal .sheet-grabber'), 'ورقة المزيد بمقبض iOS');
-  ok(w2.document.querySelectorAll('.modal .group-row').length === 6, 'صفوف المزيد الستة مجمعة: ' + w2.document.querySelectorAll('.modal .group-row').length);
-  w2.document.getElementById('modalClose').click(); await sleep(30);
-  ok(!w2.document.querySelector('.modal'), 'إغلاق ورقة المزيد يعمل');
+  ok(!!w2.document.querySelector('.more-sheet-back .more-sheet .sheet-handle'), 'ورقة المزيد سفلية بمقبض iOS');
+  ok(w2.document.querySelectorAll('.more-sheet .group-row').length === 6, 'صفوف المزيد الستة مجمعة: ' + w2.document.querySelectorAll('.more-sheet .group-row').length);
+  ok(w2.document.body.classList.contains('sheet-open'), 'ورقة المزيد تصغّر الخلفية');
+  w2.document.querySelector('.more-sheet-back').click(); await sleep(30);
+  ok(!w2.document.querySelector('.more-sheet'), 'إغلاق ورقة المزيد بالخلفية يعمل');
+
+  /* 12) إصلاحات v3.1: تمرير التبويبات، التبويب المحدد، خلايا iOS، مستوى المحرك، النقلات، العرض الواسع */
+  ok(appSrc.includes('function resetViewScroll()') && appSrc.includes('isTabRoot(page,parts)'), 'خطاف إعادة تمرير جذور التبويبات موجود');
+  ok(appSrc.includes("courses:'more'") && appSrc.includes("course:'more'") && appSrc.includes("analysis:'more'"), 'خريطة المسارات تربط أقسام المزيد بتبويب المزيد');
+  ok(!css.includes('#123B2A') && !css.includes('#0B2418'), 'لا بقايا تدرج أخضر في CSS');
+  ok(css.includes('.ios-cell{background:var(--surface);border-radius:16px}'), 'خلية iOS بخلفية نظام ثانوية');
+  ok(/@media\(min-width:700px\)\{#app\{max-width:560px\}\}/.test(css), 'عمود المحتوى محصور 560px على الشاشات الواسعة');
+  ok(css.includes('.movelist table{border-collapse:collapse;width:100%;table-layout:fixed}'), 'جدول النقلات بتخطيط ثابت');
+  ok(css.includes('.movelist td.mv-cell'), 'خلايا نقلات موحدة الصنف');
+  ok(read('js/board.js').includes('mv-cell mv-w') && read('js/board.js').includes('mv-cell mv-b'), 'خلايا الأبيض والأسود بأصناف موحدة');
+  ok(read('js/storage.js').includes("playLevel:'beginner'") && appSrc.includes('st.settings.playLevel=cfg.level'), 'مستوى المحرك محفوظ في الإعدادات');
+
+  /* تمرير التبويبات: التمرير للأسفل ثم تبديل التبويب يفتح من الأعلى */
+  w2.location.hash = '#home'; await sleep(250);
+  const viewEl = w2.document.getElementById('view');
+  viewEl.scrollTop = 300; viewEl.dispatchEvent(new w2.Event('scroll')); await sleep(30);
+  ok(w2.document.body.classList.contains('is-scrolled'), 'التمرير العميق ينهار العنوان الكبير');
+  viewEl.scrollTop = 20; viewEl.dispatchEvent(new w2.Event('scroll')); await sleep(30);
+  ok(!w2.document.body.classList.contains('is-scrolled'), 'التمرير الخفيف لا يُظهر العنوان المضمّن بجانب الكبير');
+  viewEl.scrollTop = 300; viewEl.dispatchEvent(new w2.Event('scroll')); await sleep(30);
+  w2.location.hash = '#path'; await sleep(300);
+  ok(viewEl.scrollTop === 0, 'المسار يفتح من الأعلى بعد تمرير الرئيسية: ' + viewEl.scrollTop);
+  ok(!w2.document.body.classList.contains('is-scrolled'), 'عنوان المسار الكبير غير منهار عند الفتح');
+  ok(!!w2.document.querySelector('.home-hero.ios-cell') === false, 'لا بطل رئيسية داخل المسار');
+
+  w2.location.hash = '#home'; await sleep(250);
+  ok(!!w2.document.querySelector('.home-hero.ios-cell'), 'بطل الرئيسية خلية iOS');
+  w2.location.hash = '#progress'; await sleep(250);
+  ok(!!w2.document.querySelector('.profile-card.ios-cell'), 'بطاقة مستوى التقدم خلية iOS');
+
+  /* التبويب المحدد: الدورات والدورة تبرزان المزيد */
+  w2.location.hash = '#courses'; await sleep(250);
+  ok(w2.document.querySelector('[data-route="more"]').classList.contains('on'), 'تبويب المزيد محدد في الدورات');
+  ok(!w2.document.querySelector('[data-route="path"]').classList.contains('on'), 'تبويب المسار غير محدد في الدورات');
+  /* حفظ المرشح عند الرجوع من دورة */
+  const themeSeg = [...w2.document.querySelectorAll('[data-theme]')].find(b => b.getAttribute('data-theme') === 'تكتيك');
+  themeSeg.click(); await sleep(60);
+  ok(w2.document.querySelectorAll('.course-row').length === 1, 'مرشح التكتيك يعرض دورة واحدة');
+  w2.document.querySelector('.course-row').click(); await sleep(250);
+  ok(w2.location.hash === '#course/tactics', 'النقر على صف الدورة يفتحها: ' + w2.location.hash);
+  ok(w2.document.querySelector('[data-route="more"]').classList.contains('on'), 'تبويب المزيد محدد داخل الدورة');
+  w2.document.getElementById('navBack').click(); await sleep(250);
+  const onTheme = w2.document.querySelector('[data-theme].on');
+  ok(!!onTheme && onTheme.getAttribute('data-theme') === 'تكتيك', 'مرشح الموضوع محفوظ بعد الرجوع');
+  ok(w2.document.querySelectorAll('.course-row').length === 1, 'قائمة الدورات ما زالت مرشحة بعد الرجوع');
+
+  /* مستوى المحرك: يُحفظ ولا يصفّر المباراة ويُستعاد */
+  const w4 = makeWindow({ playGame: { moves: ['e2e4', 'e7e5'], fen: '', side: 'w', level: 'beginner', clock: false, times: { w: 600, b: 600 }, orientation: 'w', over: false } });
+  w4.location.hash = '#play'; await sleep(250);
+  ok(w4.document.querySelectorAll('#moveList td.mv-cell').length === 2, 'خليتا نقلات موحدتان في الصف: ' + w4.document.querySelectorAll('#moveList td.mv-cell').length);
+  w4.document.querySelector('[data-lvl="advanced"]').click(); await sleep(60);
+  ok(w4.document.getElementById('moveList').textContent.includes('e4') && w4.document.getElementById('moveList').textContent.includes('e5'), 'تغيير المستوى لا يصفّر المباراة الجارية');
+  const st4 = JSON.parse(w4.localStorage.getItem('chess_academy_v1'));
+  ok(st4.settings && st4.settings.playLevel === 'advanced', 'المستوى المتقدم محفوظ في الإعدادات');
+  ok(w4.document.getElementById('playStatus').textContent.includes('متقدم'), 'حالة اللعب تنبّه لتطبيق المستوى الجديد');
+  w4.location.hash = '#home'; await sleep(200);
+  w4.location.hash = '#play'; await sleep(250);
+  ok(w4.document.querySelector('[data-lvl="advanced"]').classList.contains('on'), 'المستوى المتقدم مستعاد عند دخول اللعب');
+  ok(w4.document.getElementById('moveList').textContent.includes('e4'), 'المباراة باقية بعد العودة للعب');
+
+  /* ورقة العقدة بلا زر إغلاق */
+  w2.location.hash = '#course/basics'; await sleep(250);
+  w2.document.querySelector('.duo-node.current').click(); await sleep(40);
+  ok(!w2.document.querySelector('.node-sheet .sheet-close'), 'ورقة العقدة بلا زر إغلاق (مقبض وخلفية فقط)');
+  ok(!!w2.document.querySelector('.node-sheet .sheet-handle'), 'ورقة العقدة بمقبض سحب');
+  w2.document.querySelector('.node-sheet-back').click(); await sleep(30);
+  ok(!w2.document.querySelector('.node-sheet'), 'خلفية ورقة العقدة تغلقها');
 
   console.log(failures ? ('فشل اختبار الدخان: ' + failures) : 'نجح اختبار الدخان كاملاً');
   process.exit(failures ? 1 : 0);

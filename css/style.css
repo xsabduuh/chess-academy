@@ -27,6 +27,8 @@ svg.icon.sm{width:17px;height:17px} svg.icon.lg{width:28px;height:28px} svg.icon
 #app{height:100dvh;width:100%;max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#000;position:relative;transition:transform .35s cubic-bezier(.32,.72,.24,1),border-radius .35s}
 body.sheet-open #app{transform:scale(.955);border-radius:14px;overflow:hidden}
 @media(min-width:720px){#app{border-inline:.5px solid var(--separator)}}
+/* الشاشات الواسعة: عمود محتوى بمقاس هاتف متمركز فتبقى نسب iOS */
+@media(min-width:700px){#app{max-width:560px}}
 
 /* شريط تنقل iOS: مادة شفافة ضبابية وفاصل شعري */
 .topbar{min-width:0;min-height:calc(52px + env(safe-area-inset-top));padding:calc(6px + env(safe-area-inset-top)) 16px 6px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;background:var(--material);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 -.5px 0 var(--separator);z-index:40;position:relative}
@@ -87,7 +89,8 @@ p{line-height:1.65;color:var(--ink)}
 /* ===== عناصر iOS العامة ===== */
 .card{min-width:0;background:var(--surface);border-radius:14px;padding:16px}
 .card.clickable:active{opacity:.75}
-.hero{background:linear-gradient(150deg,#123B2A,#0B2418 58%,#2A1E08);border-radius:20px;padding:18px;position:relative;overflow:hidden}
+.hero{background:var(--surface);border-radius:16px;padding:18px;position:relative;overflow:hidden}
+.ios-cell{background:var(--surface);border-radius:16px}
 .hero-title{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:0 0 6px}
 .grid{display:grid;gap:12px}.grid>*{min-width:0}
 .grid2{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
@@ -238,10 +241,12 @@ label{font-weight:600;display:block;margin:12px 0 6px;font-size:15px}
 .home-hero{padding:18px;min-height:0}
 .home-hero-top{display:flex;gap:14px;align-items:center}.hero-text{flex:1 1 auto;min-width:0}
 .home-hero .mascot{width:92px;height:92px;flex:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
-.home-hero p{margin:0;color:rgba(235,235,245,.75);font-size:15px}
+.home-hero{box-shadow:inset 0 0 0 .5px var(--separator)}
+.home-hero .hero-title{color:var(--ink)}
+.home-hero p{margin:0;color:var(--muted);font-size:15px}
 .home-actions{display:grid;grid-template-columns:1.15fr .85fr;gap:10px;margin-top:16px}
 .home-actions .btn{width:100%}
-.home-actions .btn:not(.primary){background:rgba(255,255,255,.14);color:#fff}
+.home-actions .btn:not(.primary){background:var(--fill);color:var(--ink)}
 .continue-card{position:relative;overflow:hidden}
 .mini-path{display:flex;align-items:center;gap:7px;margin:12px 0 4px;direction:rtl}
 .mini-node{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#3A3A3C;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35);flex:none}
@@ -251,13 +256,13 @@ label{font-weight:600;display:block;margin:12px 0 6px;font-size:15px}
 .mini-link{height:4px;flex:1;border-radius:99px;background:#3A3A3C;min-width:10px}
 .mini-link.done{background:var(--green)}
 .home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.home-stat{background:rgba(255,255,255,.07);border-radius:14px;padding:11px 8px;text-align:center}
+.home-stat{background:var(--fill);border-radius:14px;padding:11px 8px;text-align:center}
 .home-stat svg{width:22px;height:22px}
 .home-stat b{display:block;font-size:18px;margin-top:3px;font-variant-numeric:tabular-nums}
 .home-stat span{color:var(--muted);font-size:12px}
 .daily-card{display:flex;gap:13px;align-items:center}
 .daily-card .grow{flex:1;min-width:0}
-.profile-card{background:linear-gradient(150deg,#123B2A,#0B2418 60%,#2A1E08);border-radius:20px}
+.profile-card{background:var(--surface);border-radius:16px}
 
 /* ===== خريطة Duolingo بألوان نظام iOS ===== */
 .path-head{display:flex;gap:14px;align-items:center}
@@ -304,7 +309,10 @@ label{font-weight:600;display:block;margin:12px 0 6px;font-size:15px}
 .node-sheet{width:min(560px,100%);background:#1C1C1E;color:var(--ink);border-radius:16px 16px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 34px rgba(0,0,0,.45);animation:sheetUp .32s cubic-bezier(.32,.72,.24,1);position:relative;max-height:86dvh;overflow-y:auto;touch-action:pan-y}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
 .sheet-handle,.sheet-grabber{width:36px;height:5px;border-radius:99px;background:#48484A;margin:5px auto 12px}
-.node-sheet h3{margin:0 0 5px;font-size:20px;font-weight:700;padding-inline-end:40px}
+.node-sheet h3{margin:0 0 5px;font-size:20px;font-weight:700}
+.more-sheet .ios-group{margin-top:10px}
+.more-sheet .ios-group-body,.more-sheet .group-row{background:#2C2C2E}
+.more-sheet .group-row.tappable:active{background:#3A3A3C}
 .node-sheet p{color:var(--muted);margin:0 0 10px}
 .node-sheet .btn{width:100%}
 .sheet-close{position:absolute;top:12px;inset-inline-end:12px;width:30px;height:30px;border:none;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center}
@@ -322,10 +330,10 @@ label{font-weight:600;display:block;margin:12px 0 6px;font-size:15px}
 .map-finish{display:flex;justify-content:center;margin:6px 0 18px}
 .finish-node{display:inline-flex;align-items:center;gap:9px;background:var(--gold);color:#1C1400;border:none;border-radius:999px;padding:12px 18px;font-weight:700;font-size:16px;box-shadow:0 5px 0 #8A6414,0 12px 22px rgba(0,0,0,.3)}
 .finish-node svg{width:23px;height:23px}
-.course-card-head{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:start}
-.course-card-text{flex:1 1 auto;min-width:0;width:100%}
-.course-card-text h3{overflow-wrap:break-word}
-.course-card-text p{overflow-wrap:break-word}
+.course-row .row-text b{overflow-wrap:break-word}
+.course-row .row-text small{overflow-wrap:break-word}
+.course-row .row-value{font-weight:700;color:var(--gold2)}
+.course-row .row-progress{max-width:100%}
 .meta-row{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
 .mini-ring{width:46px;height:46px;aspect-ratio:1/1;flex:0 0 auto;display:grid;place-items:center;position:relative;font-size:11px;font-weight:700}
 .mini-ring b{position:relative;color:var(--ink)}
@@ -417,8 +425,12 @@ body[data-perspective="on"] .piece-el svg{filter:drop-shadow(0 6px 4px rgba(0,0,
 .captured.tray{min-width:96px;min-height:26px;display:inline-flex;align-items:center;justify-content:flex-end}
 .tray-empty{font-size:11px;color:var(--faint);letter-spacing:0}
 .movelist{background:var(--surface);border-radius:12px;padding:10px;max-height:170px;overflow:auto;font-size:14px;direction:ltr;text-align:left}
-.movelist table{border-collapse:collapse;width:100%}
-.movelist td{padding:3px 6px}.movelist .num{color:var(--faint);width:34px}.movelist .cur{background:rgba(217,164,65,.2);border-radius:6px}
+.movelist table{border-collapse:collapse;width:100%;table-layout:fixed}
+.movelist td{padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movelist td.num{color:var(--faint);width:44px}
+.movelist td.mv-cell{width:auto;font-variant-numeric:tabular-nums}
+.movelist td.mv-w,.movelist td.mv-b{width:auto}
+.movelist td.cur{background:rgba(217,164,65,.2);border-radius:6px;font-weight:700}
 .evalbar{height:8px;background:#2C2C2E;border-radius:999px;overflow:hidden;direction:ltr}
 .evalbar>i{display:block;height:100%;background:#F2F2F7;transition:width .4s}
 .clock{font-size:19px;font-weight:700;background:var(--fill);border-radius:9px;padding:4px 12px;direction:ltr;font-variant-numeric:tabular-nums}

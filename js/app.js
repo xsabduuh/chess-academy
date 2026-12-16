@@ -88,12 +88,26 @@
     return '<section class="ios-group">'+(title?'<h2 class="ios-group-title">'+esc(title)+'</h2>':'')+
       '<div class="ios-group-body">'+rowsHTML+'</div>'+(footer?'<p class="ios-group-footer">'+esc(footer)+'</p>':'')+'</section>';
   }
-  /* انهيار العنوان الكبير عند التمرير كما في iOS */
+  /* انهيار العنوان الكبير عند التمرير كما في iOS: لا يظهر العنوان المضمّن
+     إلا بعد أن يمرّ العنوان الكبير تحت شريط التنقل */
+  function collapseThreshold(){
+    var lt=view.querySelector('.ios-large-title');
+    return lt? Math.max(28,(lt.offsetHeight||0)-6) : 10;
+  }
   view.addEventListener('scroll',function(){
     var y=view.scrollTop;
-    document.body.classList.toggle('is-scrolled',y>10);
-    view.style.setProperty('--collapse',Math.min(1,Math.max(0,y/54)).toFixed(3));
+    var th=collapseThreshold();
+    document.body.classList.toggle('is-scrolled',y>th);
+    view.style.setProperty('--collapse',Math.min(1,Math.max(0,y/(th+18))).toFixed(3));
   },{passive:true});
+  /* جذور التبويبات تفتح دائماً من الأعلى كما في iOS */
+  var TAB_ROOTS={home:1,path:1,puzzles:1,play:1};
+  function isTabRoot(page,parts){ return !!TAB_ROOTS[page] && !(page==='play'&&parts[1]==='bot'); }
+  function resetViewScroll(){
+    view.scrollTop=0;
+    view.style.setProperty('--collapse','0');
+    document.body.classList.remove('is-scrolled');
+  }
   function lessonStars(l){ var st=S(); if(st.lessonStars&&st.lessonStars[l.id]) return st.lessonStars[l.id]; return st.lessonsDone[l.id]?3:0; }
   function starsHTML(n,cls){
     var h='<span class="node-stars '+(cls||'')+'" aria-label="'+n+' من 3 نجوم">';
@@ -120,16 +134,31 @@
       if(r==='more') openMore(); else go(r);
     });
   }
+  function closeMoreSheet(){
+    var back=document.querySelector('.more-sheet-back');
+    if(back) back.remove();
+    document.body.classList.remove('sheet-open');
+  }
   function openMore(){
+    if(document.querySelector('.more-sheet-back')){ closeMoreSheet(); return; }
     var items=[
       ['courses','الدورات','graduation-cap','green'],['openings','الافتتاحيات','flag','purple'],
       ['analysis','التحليل','chart','blue'],['progress','تقدمي','user','orange'],
       ['glossary','المعجم','book-open',''],['play/bot','معركة المحركات','swords','red']
     ];
-    UI.modal('<h3 class="sheet-title">المزيد</h3><p class="muted small">كل أقسام الأكاديمية في مكان واحد.</p>'+
-      groupSection('',items.map(function(it){ return groupRow({icon:it[2],tone:it[3],title:it[1],go:it[0]}); }).join('')));
-    bindGo(document.getElementById('modalRoot'));
-    document.querySelectorAll('#modalRoot [data-go]').forEach(function(b){ b.addEventListener('click',function(){ UI.closeModal(); }); });
+    /* ورقة iOS سفلية كاملة: مثبتة أسفل الشاشة بمقبض وسحب للإغلاق وتصغير للخلفية */
+    var back=document.createElement('div');
+    back.className='node-sheet-back more-sheet-back';
+    back.innerHTML='<div class="node-sheet more-sheet" role="dialog" aria-modal="true" aria-label="المزيد">'+
+      '<div class="sheet-handle"></div>'+
+      '<h3 class="sheet-title">المزيد</h3><p class="muted small">كل أقسام الأكاديمية في مكان واحد.</p>'+
+      groupSection('',items.map(function(it){ return groupRow({icon:it[2],tone:it[3],title:it[1],go:it[0]}); }).join(''))+'</div>';
+    document.body.appendChild(back);
+    document.body.classList.add('sheet-open');
+    if(UI.bindSheetDrag) UI.bindSheetDrag(back.querySelector('.more-sheet'),closeMoreSheet);
+    bindGo(back);
+    back.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click',closeMoreSheet); });
+    back.addEventListener('click',function(e){ if(e.target===back) closeMoreSheet(); });
   }
   function go(route){ location.hash='#'+route; }
   function bindGo(root){
@@ -190,7 +219,7 @@
     var loading=!window.COURSES||!window.PUZZLES;
     var nxt=loading?null:nextLesson(); var dp=loading?null:dailyPuzzle();
     var html=largeTitle('أكاديمية الشطرنج','من الصفر إلى الاحتراف')+
-      '<section class="hero home-hero"><div class="home-hero-top">'+(window.Icons?Icons.mascot('coach','mascot'):'')+
+      '<section class="hero home-hero ios-cell"><div class="home-hero-top">'+(window.Icons?Icons.mascot('coach','mascot'):'')+
       '<div class="hero-text"><h2 class="hero-title">جاهز لدرس اليوم؟</h2><p>خطوات قصيرة تفاعلية من الصفر، وكل المحتوى مجاني وبدون تسجيل دخول.</p></div></div>'+
       '<div class="home-actions"><button class="btn primary" data-go="'+(nxt? 'lesson/'+nxt.course.id+'/'+nxt.lesson.id : 'path')+'">'+I('play',{filled:true})+(nxt?'ابدأ التعلم':'جارٍ تجهيز درسك')+'</button>'+
       '<button class="btn" data-go="play">'+I('swords')+'العب ضد المحرك</button></div>'+
@@ -394,10 +423,12 @@
     html+='<div class="map-finish"><button class="finish-node" data-go="quiz/'+course.id+'">'+I('crown',{filled:true})+'اختبار نهاية الدورة</button></div></div>';
     return html;
   }
+  var nodeSheetKeyHandler=null;
   function closeNodeSheet(){
-    var back=document.querySelector('.node-sheet-back');
+    var back=document.querySelector('.node-sheet-back:not(.more-sheet-back)');
     if(back) back.remove();
-    document.body.classList.remove('sheet-open');
+    if(nodeSheetKeyHandler){ document.removeEventListener('keydown',nodeSheetKeyHandler); nodeSheetKeyHandler=null; }
+    if(!document.querySelector('.more-sheet-back')) document.body.classList.remove('sheet-open');
     document.querySelectorAll('.duo-node[data-node]').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
   }
   function openNodeSheet(course,lesson,btn){
@@ -411,7 +442,6 @@
     back.className='node-sheet-back';
     back.innerHTML='<div class="node-sheet" data-lid="'+lid+'" role="dialog" aria-modal="true" aria-label="'+esc(lesson.title)+'">'+
       '<div class="sheet-handle"></div>'+
-      '<button class="sheet-close" aria-label="\u0625\u063a\u0644\u0627\u0642">'+I('x')+'</button>'+
       '<h3>'+esc(lesson.title)+'</h3>'+
       '<div class="sheet-meta"><span class="badge">'+I('book-open')+esc(lesson.section)+'</span><span class="badge">'+I('clock')+lesson.minutes+' \u062f\u0642\u0627\u0626\u0642</span><span class="badge">'+(done?I('check')+'\u0645\u0646\u062c\u0632':I('play')+'\u062f\u0631\u0633 \u062c\u062f\u064a\u062f')+'</span></div>'+
       '<div class="sheet-stars">'+starsHTML(done?stars:0)+'<span>'+(done?'\u0646\u062c\u0648\u0645\u0643 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u062f\u0631\u0633':'\u064a\u0645\u0643\u0646\u0643 \u0643\u0633\u0628 \u062d\u062a\u0649 3 \u0646\u062c\u0648\u0645')+'</span></div>'+
@@ -420,8 +450,10 @@
     document.body.classList.add('sheet-open');
     if(UI.bindSheetDrag) UI.bindSheetDrag(back.querySelector('.node-sheet'),closeNodeSheet);
     bindGo(back);
+    /* إغلاق بأسلوب iOS: مقبض وسحب وخلفية وEscape — بلا زر إغلاق */
     back.addEventListener('click',function(e){ if(e.target===back) closeNodeSheet(); });
-    back.querySelector('.sheet-close').addEventListener('click',closeNodeSheet);
+    nodeSheetKeyHandler=function(e){ if(e.key==='Escape') closeNodeSheet(); };
+    document.addEventListener('keydown',nodeSheetKeyHandler);
     var goBtn=back.querySelector('[data-go]'); if(goBtn) goBtn.addEventListener('click',closeNodeSheet);
     if(window.UI&&UI.Sound) UI.Sound.move();
   }
@@ -451,11 +483,14 @@
     view.innerHTML=html; bindGo(view);
     layoutDuoPaths(view);
     if(nxt) bindRoadmap(view,nxt.course);
-    var cur=view.querySelector('.duo-node.current');
-    if(cur) requestAnimationFrame(function(){ cur.scrollIntoView({block:'center',behavior:'smooth'}); });
+    /* جذر تبويب: يفتح من الأعلى دائماً، بلا تمرير تلقائي للعقدة الحالية */
   }
+  /* حالة مرشحات الدورات محفوظة فتعود كما هي عند الرجوع من دورة */
+  var coursesFilter={theme:'الكل',band:'الكل'};
+  try{ var savedFilter=JSON.parse(sessionStorage.getItem('coursesFilter')||'null'); if(savedFilter&&savedFilter.theme&&savedFilter.band) coursesFilter=savedFilter; }catch(e){}
+  function saveCoursesFilter(){ try{ sessionStorage.setItem('coursesFilter',JSON.stringify(coursesFilter)); }catch(e){} }
   function viewCourses(){
-    var theme='الكل', band='الكل';
+    var theme=coursesFilter.theme, band=coursesFilter.band;
     var themes=['الكل','أساسيات','تكتيك','استراتيجية','افتتاحيات','نهايات','حساب'];
     var bands=['الكل','حتى 800','800–1200','1200 فأكثر'];
     function draw(){
@@ -469,14 +504,21 @@
       var html=largeTitle('الدورات','كل الدورات والدروس مفتوحة مجاناً بالكامل.');
       html+='<div class="seg-scroll">'+segmentedHTML(themes,theme,'data-theme')+'</div>';
       html+='<div class="seg-scroll seg-bands">'+segmentedHTML(bands.map(function(b){return {v:b,label:b==='الكل'?'كل التصنيفات':'تصنيف '+b};}),band,'data-band')+'</div>';
-      html+='<div class="grid grid2">'+list.map(function(c){
+      /* صفوف مجمعة بأسلوب iOS: بلاطة أيقونة وعنوان وبيانات وسهم */
+      if(list.length) html+=groupSection('كل الدورات',list.map(function(c){
         var cp=courseProgress(c);
-        return '<div class="card clickable course-card"><div class="course-card-head">'+courseTile(c)+'<div class="course-card-text"><h3 style="margin:0">'+esc(c.title)+'</h3><p class="muted small" style="margin:4px 0 0">'+esc(c.desc)+'</p></div></div><div class="meta-row"><span class="badge free">'+I('lock-open')+'مجاني</span><span class="badge">'+I('layers')+esc(c.theme)+'</span><span class="badge">'+I('target')+'تصنيف '+c.eloMin+'–'+c.eloMax+'</span><span class="badge">'+I('book-open')+cp.total+' درساً</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div><p class="muted small">أنجزت '+cp.done+' من '+cp.total+' ('+Math.round(cp.pct)+'٪)</p><button class="btn primary" data-go="course/'+c.id+'" style="width:100%">'+I('map')+'افتح خريطة الدورة</button></div>';
-      }).join('')+'</div>';
-      if(!list.length) html+='<div class="card empty-state">'+(window.Icons?Icons.mascot('pawn','mascot'):'')+'<p>لا توجد دورات بهذا التصنيف. جرّب تصنيفاً آخر.</p></div>';
+        return '<button type="button" class="group-row tappable course-row" data-go="course/'+c.id+'">'+
+          '<span class="icon-tile sm '+courseTone(c)+'">'+I(courseIconName(c),{duotone:true})+'</span>'+
+          '<span class="row-text"><b>'+esc(c.title)+'</b><small>'+esc(c.desc)+'</small>'+
+          '<small>'+cp.total+' درساً · أنجزت '+cp.done+' من '+cp.total+' · تصنيف '+c.eloMin+'–'+c.eloMax+' · '+esc(c.theme)+'</small>'+
+          '<span class="progress row-progress"><i style="width:'+cp.pct+'%"></i></span></span>'+
+          '<span class="row-value">'+Math.round(cp.pct)+'٪</span>'+
+          '<span class="row-chevron">'+I('chevron-left')+'</span></button>';
+      }).join(''),'كل الدورات والدروس مفتوحة مجاناً بالكامل.');
+      else html+='<div class="card empty-state">'+(window.Icons?Icons.mascot('pawn','mascot'):'')+'<p>لا توجد دورات بهذا التصنيف. جرّب تصنيفاً آخر.</p></div>';
       view.innerHTML=html; bindGo(view); bindSegmented(view);
-      view.querySelectorAll('[data-theme]').forEach(function(b){ b.addEventListener('click',function(){ theme=this.getAttribute('data-theme'); draw(); }); });
-      view.querySelectorAll('[data-band]').forEach(function(b){ b.addEventListener('click',function(){ band=this.getAttribute('data-band'); draw(); }); });
+      view.querySelectorAll('[data-theme]').forEach(function(b){ b.addEventListener('click',function(){ theme=this.getAttribute('data-theme'); coursesFilter.theme=theme; saveCoursesFilter(); draw(); }); });
+      view.querySelectorAll('[data-band]').forEach(function(b){ b.addEventListener('click',function(){ band=this.getAttribute('data-band'); coursesFilter.band=band; saveCoursesFilter(); draw(); }); });
     }
     draw();
   }
@@ -817,9 +859,15 @@
 
   /* ===== اللعب ضد المحرك ===== */
   function viewPlay(botMode){
-    var cfg={ side:'w', level:'beginner', clock:false };
-    var board=null, gameOver=false, clockTimer=null, times={w:600,b:600}, lastTick=null, botTimer=null;
     var LEVELS={ beginner:{name:'مبتدئ',depth:1,rand:150,blunder:0.25}, medium:{name:'متوسط',depth:2,rand:40,blunder:0.05}, advanced:{name:'متقدم',depth:3,rand:0,blunder:0} };
+    /* مستوى المحرك واللون محفوظان في الإعدادات فيُستعادان عند دخول اللعب */
+    var prefs=(S().settings||{});
+    var cfg={ side:prefs.playSide==='b'?'b':'w', level:LEVELS[prefs.playLevel]?prefs.playLevel:'beginner', clock:false };
+    var board=null, gameOver=false, clockTimer=null, times={w:600,b:600}, lastTick=null, botTimer=null;
+    function persistPlayPrefs(){
+      var st=S(); st.settings=st.settings||{};
+      st.settings.playLevel=cfg.level; st.settings.playSide=cfg.side; Store.save();
+    }
     function savedGame(){ if(botMode) return null; var s=S().playGame; return (s&&s.moves&&s.moves.length)? s : null; }
     function clearSaved(){ var st=S(); st.playGame=null; Store.save(); }
     function savePlay(){
@@ -834,7 +882,7 @@
       clearTimers(); if(clockTimer) clearInterval(clockTimer); if(botTimer) clearTimeout(botTimer);
       try{ Engine.warmup(); }catch(e){}
       var saved=fresh? null : savedGame();
-      if(saved){ cfg.side=saved.side||'w'; cfg.level=saved.level||'beginner'; cfg.clock=!!saved.clock; times={w:saved.times?saved.times.w:600,b:saved.times?saved.times.b:600}; }
+      if(saved){ cfg.side=saved.side||'w'; cfg.level=LEVELS[saved.level]?saved.level:'beginner'; cfg.clock=!!saved.clock; times={w:saved.times?saved.times.w:600,b:saved.times?saved.times.b:600}; persistPlayPrefs(); }
       else times={w:600,b:600};
       gameOver=false;
       var setupHTML='';
@@ -869,8 +917,19 @@
       else updateStatus(cfg.side==='w'?'دورك: العب نقلتك الأولى':'المحرك يبدأ...');
       bindSegmented(view);
       if(!botMode){
-        view.querySelectorAll('[data-side]').forEach(function(b){ b.addEventListener('click',function(){ cfg.side=this.getAttribute('data-side'); clearSaved(); draw(true); }); });
-        view.querySelectorAll('[data-lvl]').forEach(function(b){ b.addEventListener('click',function(){ cfg.level=this.getAttribute('data-lvl'); clearSaved(); draw(true); }); });
+        view.querySelectorAll('[data-side]').forEach(function(b){ b.addEventListener('click',function(){ cfg.side=this.getAttribute('data-side'); persistPlayPrefs(); clearSaved(); draw(true); }); });
+        view.querySelectorAll('[data-lvl]').forEach(function(b){ b.addEventListener('click',function(){
+          /* تغيير المستوى لا يصفّر المباراة: يُحفظ ويُطبّق من نقلة المحرك التالية */
+          cfg.level=this.getAttribute('data-lvl');
+          persistPlayPrefs();
+          view.querySelectorAll('[data-lvl]').forEach(function(x){
+            var on=x.getAttribute('data-lvl')===cfg.level;
+            x.classList.toggle('on',on); x.setAttribute('aria-selected',on);
+          });
+          bindSegmented(view);
+          updateBars(); savePlay();
+          if(!gameOver) updateStatus(board.game.history().length? 'طُبّق مستوى «'+LEVELS[cfg.level].name+'» من نقلة المحرك التالية' : 'مستوى المحرك: '+LEVELS[cfg.level].name);
+        }); });
         document.getElementById('clockToggle').addEventListener('click',function(){
           cfg.clock=!cfg.clock;
           this.setAttribute('aria-checked',cfg.clock);
@@ -1150,7 +1209,7 @@
   function viewProgress(){
     var st=S(); var lp=Store.levelProgress();
     var acc=st.puzzles.attempts? Math.round(st.puzzles.correct/st.puzzles.attempts*100):0;
-    var html=largeTitle('تقدمي')+'<div class="card profile-card"><div class="ring-wrap">'+UI.progressRing(lp.pct,lp.level)+'<div><h3 style="margin:0">المستوى '+lp.level+'</h3><p class="muted small">'+st.xp+' نقطة خبرة · '+(st.gems||0)+' جوهرة (تُكسب بالتعلم فقط)</p><p class="muted small">سلسلة حالية '+st.streak+' يوم · الأفضل '+st.bestStreak+' يوم</p></div></div></div>';
+    var html=largeTitle('تقدمي')+'<div class="card profile-card ios-cell"><div class="ring-wrap">'+UI.progressRing(lp.pct,lp.level)+'<div><h3 style="margin:0">المستوى '+lp.level+'</h3><p class="muted small">'+st.xp+' نقطة خبرة · '+(st.gems||0)+' جوهرة (تُكسب بالتعلم فقط)</p><p class="muted small">سلسلة حالية '+st.streak+' يوم · الأفضل '+st.bestStreak+' يوم</p></div></div></div>';
     html+='<h2 class="ios-section-title">سلسلة الأيام</h2><div class="streak-cal">';
     var calLetters=['\u062d','\u0646','\u062b','\u0631','\u062e','\u062c','\u0633'];
     for(var d=27;d>=0;d--){ var dt=new Date(); dt.setDate(dt.getDate()-d); var k=Store.todayKey(dt); html+='<i class="'+(st.activity[k]?'on':'')+(d===0?' today':'')+'"><span class="cal-letter">'+calLetters[dt.getDay()]+'</span><span class="cal-num">'+dt.getDate()+'</span></i>'; }
@@ -1246,11 +1305,11 @@
     var hash=(location.hash||'#home').slice(1);
     var parts=hash.split('/');
     var page=parts[0]||'home';
-    var navMap={home:'home',path:'path',courses:'path',course:'path',lesson:'path',quiz:'path',cheat:'path',puzzles:'puzzles',puzzle:'puzzles',play:(parts[1]==='bot'?'more':'play'),openings:'more',opening:'more',analysis:'more',progress:'more',glossary:'more'};
+    var navMap={home:'home',path:'path',courses:'more',course:'more',lesson:'path',quiz:'more',cheat:'more',puzzles:'puzzles',puzzle:'puzzles',play:(parts[1]==='bot'?'more':'play'),openings:'more',opening:'more',analysis:'more',progress:'more',glossary:'more'};
     document.body.classList.toggle('lesson-mode',page==='lesson');
     document.body.classList.toggle('play-mode',page==='play');
     renderNav(navMap[page]||'home'); renderTop(); applyBoardSettings();
-    view.scrollTop=0; window.scrollTo(0,0);
+    resetViewScroll(); window.scrollTo(0,0);
     var need=dataFor(page).filter(function(n){ return !Loader.isLoaded(n); });
     if(need.length){
       view.innerHTML='<div class="card loading-shimmer" style="margin-top:20px"><p class="muted">جارٍ تحميل هذا القسم لأول مرة...</p><div class="progress"><i style="width:60%"></i></div></div>';
@@ -1285,8 +1344,7 @@
   },{passive:true});
   function renderPage(page,parts){
     navFor(page,parts);
-    view.style.setProperty('--collapse','0');
-    document.body.classList.remove('is-scrolled');
+    resetViewScroll();
     var pushed=['course','lesson','quiz','cheat','puzzle','opening'].indexOf(page)>=0||(page==='play'&&parts[1]==='bot');
     view.classList.remove('view-push','view-fade'); void view.offsetWidth;
     view.classList.add(pushed?'view-push':'view-fade');
@@ -1306,7 +1364,9 @@
     else if(page==='progress') viewProgress();
     else if(page==='glossary') viewGlossary();
     else viewHome();
-    view.scrollTop=0;
+    /* جذور التبويبات تفتح من الأعلى دائماً؛ الشاشات المدفوعة تبدأ من الأعلى أيضاً */
+    resetViewScroll();
+    if(isTabRoot(page,parts)) requestAnimationFrame(function(){ if(isTabRoot(page,parts)) resetViewScroll(); });
   }
   window.addEventListener('hashchange',route);
   route();

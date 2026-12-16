@@ -329,7 +329,7 @@
     var h=game.history(); if(!h.length) return '<p class="muted small">لا توجد نقلات بعد.</p>';
     var html='<table>';
     for(var i=0;i<h.length;i+=2){
-      html+='<tr><td class="num">'+(i/2+1)+'.</td><td class="'+(i===h.length-1?'cur':'')+'">'+h[i]+'</td><td class="'+(i+1===h.length-1?'cur':'')+'">'+(h[i+1]||'')+'</td></tr>';
+      html+='<tr><td class="num">'+(i/2+1)+'.</td><td class="mv-cell mv-w'+(i===h.length-1?' cur':'')+'">'+h[i]+'</td><td class="mv-cell mv-b'+(i+1===h.length-1?' cur':'')+'">'+(h[i+1]||'')+'</td></tr>';
     }
     return html+'</table>';
   }
