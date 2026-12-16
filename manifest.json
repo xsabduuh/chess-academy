@@ -1,5 +1,5 @@
 {
-  "background_color": "#081711",
+  "background_color": "#081F16",
   "description": "تطبيق عربي شخصي لتعلم الشطرنج من الصفر: دروس وألغاز ولعب ضد المحرك وافتتاحيات وتحليل، كل المحتوى مجاني وبدون تسجيل دخول.",
   "dir": "rtl",
   "display": "standalone",
@@ -24,6 +24,12 @@
     },
     {
       "purpose": "any",
+      "sizes": "1024x1024",
+      "src": "assets/icons/icon-1024.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
       "sizes": "any",
       "src": "assets/icons/icon.svg",
       "type": "image/svg+xml"
@@ -35,5 +41,5 @@
   "scope": ".",
   "short_name": "الشطرنج",
   "start_url": ".",
-  "theme_color": "#081711"
+  "theme_color": "#000000"
 }

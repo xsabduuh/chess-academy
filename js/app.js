@@ -28,6 +28,72 @@
   function courseTone(c){ return {basics:'green',tactics:'orange',strategy:'blue',openings:'purple',endgames:'green',calculation:'red'}[c.id]||''; }
   function courseTile(c,cls){ return '<span class="icon-tile '+courseTone(c)+' '+(cls||'')+'">'+I(courseIconName(c),{duotone:true})+'</span>'; }
   function numOf(a,b){ return '<bdi class="num-pair">'+a+'</bdi> من <bdi class="num-pair">'+b+'</bdi>'; }
+  /* ألوان نظام iOS للوحدات والعقد */
+  function courseIOSColor(c){ return {basics:'#30D158',tactics:'#FF9F0A',strategy:'#BF5AF2',openings:'#0A84FF',endgames:'#40C8E0',calculation:'#FF375F'}[c.id]||c.color||'#30D158'; }
+  /* ===== عناصر iOS: عنوان كبير، شريط تنقل، مجزّأ، مفتاح، قوائم مجمعة ===== */
+  function largeTitle(title,sub){
+    return '<div class="ios-large-title"><h1>'+esc(title)+'</h1>'+(sub?'<p class="lt-sub">'+esc(sub)+'</p>':'')+'</div>';
+  }
+  function setNav(title,backRoute,backLabel){
+    var t=document.getElementById('navTitle'); if(t) t.textContent=title||'أكاديمية الشطرنج';
+    var back=document.getElementById('navBack'); var mark=document.getElementById('brandMark');
+    if(back){
+      if(backRoute){
+        back.hidden=false;
+        back.innerHTML=I('chevron-right')+'<span>'+esc(backLabel||'رجوع')+'</span>';
+        back.onclick=function(){ go(backRoute); };
+        if(mark) mark.style.display='none';
+      } else {
+        back.hidden=true; back.onclick=null;
+        if(mark) mark.style.display='';
+      }
+    }
+    document.body.classList.toggle('nav-inline-always',!!backRoute);
+  }
+  function segmentedHTML(items,active,attr,cls){
+    return '<div class="segmented '+(cls||'')+'" role="tablist"><span class="seg-indicator" aria-hidden="true"></span>'+
+      items.map(function(it){
+        var v=typeof it==='string'? it : it.v, label=typeof it==='string'? it : it.label;
+        return '<button type="button" role="tab" aria-selected="'+(v===active)+'" class="seg '+(v===active?'on':'')+'" '+attr+'="'+esc(v)+'">'+esc(label)+'</button>';
+      }).join('')+'</div>';
+  }
+  function bindSegmented(root){
+    (root||document).querySelectorAll('.segmented').forEach(function(seg){
+      var ind=seg.querySelector('.seg-indicator'); var on=seg.querySelector('.seg.on');
+      if(!ind||!on) return;
+      function place(animate){
+        if(!animate) ind.style.transition='none';
+        ind.style.width=on.offsetWidth+'px';
+        ind.style.transform='translateX('+(on.offsetLeft-2)+'px)';
+        if(!animate){ void ind.offsetWidth; ind.style.transition=''; }
+      }
+      place(false);
+      requestAnimationFrame(function(){ place(true); });
+    });
+  }
+  function switchRow(key,on,label,desc,iconName,tone){
+    return '<div class="group-row switch-row"><span class="icon-tile sm '+(tone||'')+'">'+I(iconName||'settings',{duotone:true})+'</span>'+
+      '<span class="row-text"><b>'+esc(label)+'</b>'+(desc?'<small>'+esc(desc)+'</small>':'')+'</span>'+
+      '<button type="button" class="ios-switch set-toggle" role="switch" aria-checked="'+(!!on)+'" data-k="'+key+'" aria-label="'+esc(label)+'"><span class="knob"></span></button></div>';
+  }
+  function groupRow(opts){
+    var tag=opts.go? 'button':'div';
+    return '<'+tag+' class="group-row'+(opts.go?' tappable':'')+'"'+(opts.go?' data-go="'+opts.go+'" type="button"':'')+'>'+
+      (opts.icon? '<span class="icon-tile sm '+(opts.tone||'')+'">'+I(opts.icon,{duotone:true})+'</span>':'')+
+      '<span class="row-text"><b>'+esc(opts.title)+'</b>'+(opts.sub?'<small>'+esc(opts.sub)+'</small>':'')+(opts.extra||'')+'</span>'+
+      (opts.value? '<span class="row-value">'+opts.value+'</span>':'')+
+      (opts.go? '<span class="row-chevron">'+I('chevron-left')+'</span>':'')+'</'+tag+'>';
+  }
+  function groupSection(title,rowsHTML,footer){
+    return '<section class="ios-group">'+(title?'<h2 class="ios-group-title">'+esc(title)+'</h2>':'')+
+      '<div class="ios-group-body">'+rowsHTML+'</div>'+(footer?'<p class="ios-group-footer">'+esc(footer)+'</p>':'')+'</section>';
+  }
+  /* انهيار العنوان الكبير عند التمرير كما في iOS */
+  view.addEventListener('scroll',function(){
+    var y=view.scrollTop;
+    document.body.classList.toggle('is-scrolled',y>10);
+    view.style.setProperty('--collapse',Math.min(1,Math.max(0,y/54)).toFixed(3));
+  },{passive:true});
   function lessonStars(l){ var st=S(); if(st.lessonStars&&st.lessonStars[l.id]) return st.lessonStars[l.id]; return st.lessonsDone[l.id]?3:0; }
   function starsHTML(n,cls){
     var h='<span class="node-stars '+(cls||'')+'" aria-label="'+n+' من 3 نجوم">';
@@ -46,7 +112,7 @@
   }
   function renderNav(active){
     document.getElementById('bottomNav').innerHTML=NAV.map(function(n){
-      return '<button class="nav-item '+(active===n[0]?'on':'')+'" data-route="'+n[0]+'" aria-label="'+n[1]+'"><span class="nav-ic">'+I(n[2])+'</span><span>'+n[1]+'</span></button>';
+      return '<button class="nav-item '+(active===n[0]?'on':'')+'" data-route="'+n[0]+'" aria-label="'+n[1]+'"><span class="nav-ic">'+I(n[2],{filled:active===n[0]})+'</span><span>'+n[1]+'</span></button>';
     }).join('');
     var btns=document.querySelectorAll('.nav-item');
     for(var i=0;i<btns.length;i++) btns[i].addEventListener('click',function(){
@@ -60,8 +126,8 @@
       ['analysis','التحليل','chart','blue'],['progress','تقدمي','user','orange'],
       ['glossary','المعجم','book-open',''],['play/bot','معركة المحركات','swords','red']
     ];
-    UI.modal('<h3 style="margin-top:2px">المزيد</h3><p class="muted small">كل أقسام الأكاديمية في مكان واحد.</p><div class="more-grid">'+
-      items.map(function(it){ return '<button class="more-item" data-go="'+it[0]+'"><span class="icon-tile '+it[3]+'">'+I(it[2],{duotone:true})+'</span>'+it[1]+'</button>'; }).join('')+'</div>');
+    UI.modal('<h3 class="sheet-title">المزيد</h3><p class="muted small">كل أقسام الأكاديمية في مكان واحد.</p>'+
+      groupSection('',items.map(function(it){ return groupRow({icon:it[2],tone:it[3],title:it[1],go:it[0]}); }).join('')));
     bindGo(document.getElementById('modalRoot'));
     document.querySelectorAll('#modalRoot [data-go]').forEach(function(b){ b.addEventListener('click',function(){ UI.closeModal(); }); });
   }
@@ -123,8 +189,9 @@
     var goalPct=Math.min(100, st.daily.xp/(st.dailyGoal||15)*100);
     var loading=!window.COURSES||!window.PUZZLES;
     var nxt=loading?null:nextLesson(); var dp=loading?null:dailyPuzzle();
-    var html='<section class="hero home-hero"><div class="home-hero-top">'+(window.Icons?Icons.mascot('coach','mascot'):'')+
-      '<div class="hero-text"><h1>جاهز لدرس اليوم؟</h1><p>خطوات قصيرة تفاعلية من الصفر، وكل المحتوى مجاني وبدون تسجيل دخول.</p></div></div>'+
+    var html=largeTitle('أكاديمية الشطرنج','من الصفر إلى الاحتراف')+
+      '<section class="hero home-hero"><div class="home-hero-top">'+(window.Icons?Icons.mascot('coach','mascot'):'')+
+      '<div class="hero-text"><h2 class="hero-title">جاهز لدرس اليوم؟</h2><p>خطوات قصيرة تفاعلية من الصفر، وكل المحتوى مجاني وبدون تسجيل دخول.</p></div></div>'+
       '<div class="home-actions"><button class="btn primary" data-go="'+(nxt? 'lesson/'+nxt.course.id+'/'+nxt.lesson.id : 'path')+'">'+I('play',{filled:true})+(nxt?'ابدأ التعلم':'جارٍ تجهيز درسك')+'</button>'+
       '<button class="btn" data-go="play">'+I('swords')+'العب ضد المحرك</button></div>'+
       '<div class="home-stats"><div class="home-stat"><span style="color:var(--orange)">'+I('flame',{filled:true})+'</span><b>'+st.streak+'</b><span>أيام متتالية</span></div>'+
@@ -136,20 +203,22 @@
     } else if(nxt){
       var cp=courseProgress(nxt.course);
       html+='<div class="card continue-card" style="margin-top:12px"><span class="badge free">'+I('lock-open')+'كل الدروس مفتوحة مجاناً</span><h3>أكمل من حيث توقفت</h3><p><b>'+esc(nxt.course.title)+'</b> — الدرس التالي: '+esc(nxt.lesson.title)+' ('+nxt.lesson.minutes+' دقائق)</p>'+miniPathHTML(nxt.course,nxt.lesson.id)+'<div class="progress"><i style="width:'+cp.pct+'%"></i></div><p class="muted small">أنجزت '+cp.done+' من '+cp.total+' درساً في هذه الدورة</p><button class="btn primary" data-go="lesson/'+nxt.course.id+'/'+nxt.lesson.id+'" style="width:100%">'+I('play',{filled:true})+'تابع الدرس</button></div>';
-      html+='<h2>لغز اليوم</h2><div class="card daily-card"><span class="icon-tile orange">'+I('puzzle',{duotone:true})+'</span><div class="grow"><b>موضوع اللغز: '+esc(dp.theme)+'</b><p class="muted small" style="margin:3px 0 0">تصنيف تقريبي '+dp.rating+' · '+(dp.side==='w'?'الأبيض يلعب':'الأسود يلعب')+'</p></div>'+(st.puzzles.dailyDone[Store.todayKey()]? '<span class="badge free">'+I('check')+'تم حلّه اليوم</span>' : '<button class="btn green" id="dailyBtn">'+I('target')+'حل لغز اليوم</button>')+'</div>';
+      html+=groupSection('لغز اليوم','<div class="group-row"><span class="icon-tile sm orange">'+I('puzzle',{duotone:true})+'</span><span class="row-text"><b>موضوع اللغز: '+esc(dp.theme)+'</b><small>تصنيف تقريبي '+dp.rating+' · '+(dp.side==='w'?'الأبيض يلعب':'الأسود يلعب')+'</small></span>'+(st.puzzles.dailyDone[Store.todayKey()]? '<span class="badge free">'+I('check')+'تم حلّه اليوم</span>' : '<button class="btn green small" id="dailyBtn">'+I('target')+'حلّ اللغز</button>')+'</div>');
       var quests=[
         {t:'أكمل درساً جديداً',cur:st.daily.lessons,goal:1,xp:20,icon:'book-open',tone:'green'},
         {t:'حل 3 ألغاز',cur:st.daily.puzzles,goal:3,xp:15,icon:'puzzle',tone:'orange'},
         {t:'تدرّب على افتتاحية',cur:st.daily.openings,goal:1,xp:15,icon:'flag',tone:'purple'}
       ];
-      html+='<h2>مهام اليوم</h2>'+quests.map(function(q){
+      html+=groupSection('مهام اليوم',quests.map(function(q){
         var done=q.cur>=q.goal;
-        return '<div class="quest"><div class="q-main"><span class="icon-tile '+q.tone+'" style="width:46px;height:46px;border-radius:14px">'+I(q.icon,{duotone:true})+'</span><div class="q-text"><b>'+esc(q.t)+'</b><div class="muted small">'+numOf(Math.min(q.cur,q.goal),q.goal)+' · +'+q.xp+' نقطة</div><div class="progress" style="width:min(150px,100%);margin-top:5px"><i style="width:'+Math.min(100,q.cur/q.goal*100)+'%"></i></div></div></div>'+(done? '<span class="badge free">'+I('check')+'منجزة</span>' : '<span class="badge">قيد التقدم</span>')+'</div>';
-      }).join('');
+        return groupRow({icon:q.icon,tone:q.tone,title:q.t,
+          extra:'<small>'+numOf(Math.min(q.cur,q.goal),q.goal)+' · +'+q.xp+' نقطة</small><span class="progress row-progress"><i style="width:'+Math.min(100,q.cur/q.goal*100)+'%"></i></span>',
+          value:done?'منجزة':''});
+      }).join(''));
     } else {
       html+='<div class="card" style="margin-top:12px"><h3>أكملت كل الدروس!</h3><p>راجع الألغاز والافتتاحيات وحسّن تصنيفك.</p><button class="btn primary" data-go="puzzles">إلى الألغاز</button></div>';
     }
-    html+='<h2>التدريب</h2><div class="tile-grid">'+trainingTilesHTML()+'</div>';
+    html+='<h2 class="ios-section-title">التدريب</h2><div class="tile-grid">'+trainingTilesHTML()+'</div>';
     if(!st.plan) html+='<div class="card" style="margin-top:14px"><h3>خطتك الشخصية</h3><p>أجب عن أسئلة قصيرة لنضبط هدفك اليومي ومسارك المقترح. تبدأ الخطة من مستوى المبتدئ تماماً.</p><button class="btn primary" id="planBtn">'+I('target')+'أنشئ خطتي</button></div>';
     view.innerHTML=html; bindGo(view);
     var db=document.getElementById('dailyBtn'); if(db) db.addEventListener('click',function(){ go('puzzle/'+dp.id); });
@@ -281,7 +350,7 @@
       var secLessons=course.lessons.filter(function(l){return l.section===sec;});
       var done=secLessons.filter(function(l){return st.lessonsDone[l.id];}).length;
       var secPct=Math.round(done/secLessons.length*100);
-      html+='<section class="unit-banner" style="--unit:'+esc(course.color||'#3fa46a')+'"><div class="unit-top">'+courseTile(course)+
+      html+='<section class="unit-banner" style="--unit:'+courseIOSColor(course)+'"><div class="unit-top">'+courseTile(course)+
         '<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:900;opacity:.85">القسم '+(secIdx+1)+' من '+sections.length+' · '+esc(course.title)+'</p><h3>'+esc(sec)+'</h3><p>'+done+' من '+secLessons.length+' دروس · '+secPct+'٪</p></div>'+UI.miniRing(secPct)+'</div>'+
         '<div class="unit-actions"><button class="btn small primary" data-go="cheat/'+course.id+'">'+I('book-open')+'الدليل</button><button class="btn small" data-go="quiz/'+course.id+'">'+I('target')+'اختبار الدورة</button></div></section>';
       var topPad=96, gap=146, height=topPad+secLessons.length*gap+60;
@@ -303,7 +372,7 @@
         var labelSide=pt.dx>0? 'side-left' : (pt.dx<0? 'side-right' : (delta>0? 'side-left' : 'side-right'));
         html+='<div class="duo-node-wrap" data-dx="'+pt.dx+'" style="left:'+pt.x+'%;top:'+pt.y+'px">'+
           (isCur?'<span class="start-bubble">ابدأ</span>':'')+
-          '<button class="duo-node '+state+'" style="--course:'+esc(course.color||'#3fa46a')+';--course-dark:color-mix(in srgb,'+esc(course.color||'#3fa46a')+' 62%,#071711)" data-node="'+l.id+'" aria-label="'+esc(l.title)+'" aria-expanded="false">'+I(iconName,{filled:true})+(isDone?'<span class="node-check">'+I('check',{filled:true})+'</span>':'')+'</button>'+
+          '<button class="duo-node '+state+'" style="--course:'+courseIOSColor(course)+';--course-dark:color-mix(in srgb,'+courseIOSColor(course)+' 58%,#000000)" data-node="'+l.id+'" aria-label="'+esc(l.title)+'" aria-expanded="false">'+I(iconName,{filled:true})+(isDone?'<span class="node-check">'+I('check',{filled:true})+'</span>':'')+'</button>'+
           '<span class="node-label '+labelSide+'"><span class="lbl">'+esc(shortTitle(l.title))+'</span>'+(isDone?starsHTML(stars):'')+'</span></div>';
         if(i===1||i===5||isCur){
           var mascotKind=isCur?'coach':(i===1?'pawn':'queen');
@@ -328,6 +397,7 @@
   function closeNodeSheet(){
     var back=document.querySelector('.node-sheet-back');
     if(back) back.remove();
+    document.body.classList.remove('sheet-open');
     document.querySelectorAll('.duo-node[data-node]').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
   }
   function openNodeSheet(course,lesson,btn){
@@ -347,6 +417,8 @@
       '<div class="sheet-stars">'+starsHTML(done?stars:0)+'<span>'+(done?'\u0646\u062c\u0648\u0645\u0643 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u062f\u0631\u0633':'\u064a\u0645\u0643\u0646\u0643 \u0643\u0633\u0628 \u062d\u062a\u0649 3 \u0646\u062c\u0648\u0645')+'</span></div>'+
       '<button class="btn primary" data-go="lesson/'+course.id+'/'+lid+'">'+I('play',{filled:true})+(done?'\u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u062f\u0631\u0633':'\u0627\u0628\u062f\u0623 \u0627\u0644\u062f\u0631\u0633')+'</button></div>';
     document.body.appendChild(back);
+    document.body.classList.add('sheet-open');
+    if(UI.bindSheetDrag) UI.bindSheetDrag(back.querySelector('.node-sheet'),closeNodeSheet);
     bindGo(back);
     back.addEventListener('click',function(e){ if(e.target===back) closeNodeSheet(); });
     back.querySelector('.sheet-close').addEventListener('click',closeNodeSheet);
@@ -367,11 +439,11 @@
     var totalDone=COURSES.reduce(function(a,c){return a+courseProgress(c).done;},0);
     var total=COURSES.reduce(function(a,c){return a+c.lessons.length;},0);
     var nxt=nextLesson();
-    var html='<div class="path-head"><span class="icon-tile green">'+I('route',{duotone:true})+'</span><div class="grow"><h1 style="margin:0">مسار التعلم</h1><p class="muted" style="margin:4px 0 0">رحلتك من الصفر إلى الاحتراف، عقدة بعد عقدة. كل الدروس مفتوحة مجاناً.</p></div>'+UI.miniRing(total?totalDone/total*100:0)+'</div>';
+    var html=largeTitle('المسار','رحلتك من الصفر إلى الاحتراف، عقدة بعد عقدة. كل الدروس مفتوحة مجاناً.');
     html+='<div class="card" style="margin-top:14px"><div class="row between"><b>تقدمك الكلي</b><span class="muted small">'+totalDone+' من '+total+' درساً</span></div><div class="progress" style="margin-top:8px"><i style="width:'+(total?totalDone/total*100:0)+'%"></i></div>'+(nxt?'<p class="muted small">الدرس الحالي: <b style="color:var(--ink)">'+esc(nxt.lesson.title)+'</b> في '+esc(nxt.course.title)+'</p><button class="btn primary" data-go="lesson/'+nxt.course.id+'/'+nxt.lesson.id+'" style="width:100%">'+I('play',{filled:true})+'أكمل من العقدة الحالية</button>':'<p class="muted small">أكملت المسار كله.</p>')+'</div>';
     COURSES.forEach(function(c){
       var cp=courseProgress(c); var isCurrent=nxt&&nxt.course.id===c.id; var isDone=cp.done===cp.total;
-      html+='<section class="unit-banner" style="--unit:'+esc(c.color||'#3fa46a')+'"><div class="unit-top">'+courseTile(c)+'<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:900;opacity:.85">'+(isDone?'وحدة منجزة':(isCurrent?'وحدتك الحالية':'وحدة قادمة'))+' · تصنيف '+c.eloMin+'–'+c.eloMax+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.desc)+'</p></div>'+UI.miniRing(cp.pct)+'</div>'+
+      html+='<section class="unit-banner" style="--unit:'+courseIOSColor(c)+'"><div class="unit-top">'+courseTile(c)+'<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:900;opacity:.85">'+(isDone?'وحدة منجزة':(isCurrent?'وحدتك الحالية':'وحدة قادمة'))+' · تصنيف '+c.eloMin+'–'+c.eloMax+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.desc)+'</p></div>'+UI.miniRing(cp.pct)+'</div>'+
         '<div class="unit-actions"><button class="btn small primary" data-go="course/'+c.id+'">'+I('map')+(isCurrent?'افتح الخريطة':'عرض الوحدة')+'</button><button class="btn small" data-go="cheat/'+c.id+'">'+I('book-open')+'الدليل</button></div></section>';
       if(isCurrent) html+=roadmapHTML(c);
       else html+='<div class="card" style="margin-top:10px"><div class="row between"><span class="muted small">'+cp.done+' من '+cp.total+' درساً منجزاً</span><span class="badge '+(isDone?'free':'')+'">'+(isDone?I('check')+'منجزة':'مفتوحة مجاناً')+'</span></div><div class="progress" style="margin-top:8px"><i style="width:'+cp.pct+'%"></i></div></div>';
@@ -394,15 +466,15 @@
         if(band==='1200 فأكثر'&&c.eloMax<1200) return false;
         return true;
       });
-      var html='<div class="path-head"><span class="icon-tile">'+I('graduation-cap',{duotone:true})+'</span><div class="grow"><h1 style="margin:0">الدورات</h1><p class="muted" style="margin:4px 0 0">كل الدورات والدروس مفتوحة مجاناً بالكامل.</p></div></div>';
-      html+='<div class="chips">'+themes.map(function(t){return '<button class="chip '+(theme===t?'on':'')+'" data-theme="'+t+'">'+t+'</button>';}).join('')+'</div>';
-      html+='<div class="chips">'+bands.map(function(b){return '<button class="chip '+(band===b?'on':'')+'" data-band="'+b+'">'+I('sliders')+'تصنيف '+b+'</button>';}).join('')+'</div>';
+      var html=largeTitle('الدورات','كل الدورات والدروس مفتوحة مجاناً بالكامل.');
+      html+='<div class="seg-scroll">'+segmentedHTML(themes,theme,'data-theme')+'</div>';
+      html+='<div class="seg-scroll seg-bands">'+segmentedHTML(bands.map(function(b){return {v:b,label:b==='الكل'?'كل التصنيفات':'تصنيف '+b};}),band,'data-band')+'</div>';
       html+='<div class="grid grid2">'+list.map(function(c){
         var cp=courseProgress(c);
         return '<div class="card clickable course-card"><div class="course-card-head">'+courseTile(c)+'<div class="course-card-text"><h3 style="margin:0">'+esc(c.title)+'</h3><p class="muted small" style="margin:4px 0 0">'+esc(c.desc)+'</p></div></div><div class="meta-row"><span class="badge free">'+I('lock-open')+'مجاني</span><span class="badge">'+I('layers')+esc(c.theme)+'</span><span class="badge">'+I('target')+'تصنيف '+c.eloMin+'–'+c.eloMax+'</span><span class="badge">'+I('book-open')+cp.total+' درساً</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div><p class="muted small">أنجزت '+cp.done+' من '+cp.total+' ('+Math.round(cp.pct)+'٪)</p><button class="btn primary" data-go="course/'+c.id+'" style="width:100%">'+I('map')+'افتح خريطة الدورة</button></div>';
       }).join('')+'</div>';
       if(!list.length) html+='<div class="card empty-state">'+(window.Icons?Icons.mascot('pawn','mascot'):'')+'<p>لا توجد دورات بهذا التصنيف. جرّب تصنيفاً آخر.</p></div>';
-      view.innerHTML=html; bindGo(view);
+      view.innerHTML=html; bindGo(view); bindSegmented(view);
       view.querySelectorAll('[data-theme]').forEach(function(b){ b.addEventListener('click',function(){ theme=this.getAttribute('data-theme'); draw(); }); });
       view.querySelectorAll('[data-band]').forEach(function(b){ b.addEventListener('click',function(){ band=this.getAttribute('data-band'); draw(); }); });
     }
@@ -412,8 +484,7 @@
     var c=courseById(cid); if(!c){ view.innerHTML='<div class="card"><p>الدورة غير موجودة.</p></div>'; return; }
     var cp=courseProgress(c); var best=S().quizBest[cid];
     var nxt=null; c.lessons.forEach(function(l){ if(!nxt&&!S().lessonsDone[l.id]) nxt=l; });
-    var html='<button class="btn ghost small" data-go="courses">'+I('chevron-right')+'رجوع إلى الدورات</button>'+
-      '<section class="unit-banner" style="--unit:'+esc(c.color||'#3fa46a')+';margin-top:10px"><div class="unit-top">'+courseTile(c)+'<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:900;opacity:.85">'+esc(c.theme)+' · '+esc(c.level)+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.desc)+'</p></div>'+UI.miniRing(cp.pct)+'</div>'+
+    var html='<section class="unit-banner" style="--unit:'+courseIOSColor(c)+';margin-top:2px"><div class="unit-top">'+courseTile(c)+'<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:900;opacity:.85">'+esc(c.theme)+' · '+esc(c.level)+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.desc)+'</p></div>'+UI.miniRing(cp.pct)+'</div>'+
       '<div class="meta-row" style="position:relative;z-index:1"><span class="badge free">'+I('lock-open')+'مجاني بالكامل</span><span class="badge">'+I('target')+'تصنيف '+c.eloMin+'–'+c.eloMax+'</span><span class="badge">'+I('book-open')+cp.total+' درساً</span>'+(best!=null? '<span class="badge">'+I('trophy')+'أفضل اختبار: '+best+'٪</span>':'')+'</div>'+
       '<div class="unit-actions">'+(nxt?'<button class="btn small primary" data-go="lesson/'+c.id+'/'+nxt.id+'">'+I('play',{filled:true})+'تابع: '+esc(nxt.title)+'</button>':'<button class="btn small primary" data-go="quiz/'+c.id+'">'+I('trophy')+'اختبار الدورة</button>')+'<button class="btn small" data-go="quiz/'+c.id+'">'+I('target')+'الاختبار</button><button class="btn small" data-go="cheat/'+c.id+'">'+I('book-open')+'الدليل</button></div></section>'+
       '<p class="muted small" style="margin-top:10px">تقدمك: '+cp.done+' من '+cp.total+' درساً ('+Math.round(cp.pct)+'٪). اضغط أي عقدة لعرض الدرس، فكل الدروس مفتوحة.</p>'+roadmapHTML(c);
@@ -594,7 +665,7 @@
         return;
       }
       var q=qs[i];
-      var html='<div class="row between"><button class="btn ghost small" data-go="course/'+cid+'">خروج</button><span class="muted small">سؤال '+(i+1)+' من '+qs.length+'</span></div><div class="progress"><i style="width:'+(i/qs.length*100)+'%"></i></div><h2>'+esc(q.q)+'</h2>'+
+      var html='<div class="row between"><span class="muted small">سؤال '+(i+1)+' من '+qs.length+'</span></div><div class="progress"><i style="width:'+(i/qs.length*100)+'%"></i></div><h2>'+esc(q.q)+'</h2>'+
         q.options.map(function(o,j){
           var cls='opt q-opt';
           if(checked&&j===q.answer) cls+=' correct';
@@ -615,7 +686,7 @@
   }
   function viewCheat(cid){
     var c=courseById(cid); if(!c){ view.innerHTML='<div class="card"><p>الدورة غير موجودة.</p></div>'; return; }
-    var html='<div class="no-print row between"><button class="btn ghost small" data-go="course/'+cid+'">رجوع</button><button class="btn primary" onclick="window.print()">'+I('download')+'طباعة الورقة</button></div>'+
+    var html='<div class="no-print row between"><span class="muted small">ملخص الدورة في صفحة واحدة</span><button class="btn primary small" onclick="window.print()">'+I('download')+'طباعة الورقة</button></div>'+
       '<div class="cheat"><h1>ورقة مراجعة: '+esc(c.title)+'</h1><p class="muted">أهم أفكار الدورة في صفحة واحدة.</p>'+
       c.lessons.map(function(l){ return '<div class="kv"><span><b>'+esc(l.title)+'</b><br><span class="muted small">'+esc(l.intro)+'</span></span><span class="badge">'+esc(l.section)+'</span></div>'; }).join('')+
       '<h3>قيم القطع</h3><p>الوزير 9 · الرخ 5 · الفيل 3 · الحصان 3 · البيدق 1 · الملك لا يُقدَّر بثمن.</p></div>';
@@ -651,16 +722,16 @@
     var st=S();
     var themes=[]; PUZZLES.forEach(function(p){ if(themes.indexOf(p.theme)<0) themes.push(p.theme); });
     var acc=st.puzzles.attempts? Math.round(st.puzzles.correct/st.puzzles.attempts*100):0;
-    var html='<h1>الألغاز</h1><p class="muted">تبدأ الألغاز من مستوى المبتدئ (مات في نقلة) وترتفع صعوبتها مع تصنيفك تلقائياً.</p>'+
-      '<div class="grid grid3"><div class="card" style="text-align:center"><b style="font-size:24px;color:var(--gold2)">'+st.puzzles.rating+'</b><div class="muted small">تصنيفك في الألغاز</div></div>'+
-      '<div class="card" style="text-align:center"><b style="font-size:24px;color:var(--gold2)">'+acc+'٪</b><div class="muted small">نسبة الحل الصحيح</div></div>'+
-      '<div class="card" style="text-align:center"><b style="font-size:24px;color:var(--gold2)">'+st.puzzles.streak+'</b><div class="muted small">سلسلة حلول متتالية</div></div></div>'+
+    var html=largeTitle('الألغاز','تبدأ من مستوى المبتدئ (مات في نقلة) وترتفع صعوبتها مع تصنيفك تلقائياً.')+
+      '<div class="widget-row"><div class="widget"><b>'+st.puzzles.rating+'</b><span>تصنيفك في الألغاز</span></div>'+
+      '<div class="widget"><b>'+acc+'٪</b><span>نسبة الحل الصحيح</span></div>'+
+      '<div class="widget"><b>'+st.puzzles.streak+'</b><span>سلسلة حلول متتالية</span></div></div>'+
       '<div class="row" style="margin-top:12px"><button class="btn primary" id="pzStart" style="flex:1">ابدأ لغزاً مناسباً لمستواي</button>'+
       '<button class="btn" id="pzDaily">لغز اليوم</button>'+
       (st.puzzles.mistakes.length? '<button class="btn" id="pzReview">مراجعة أخطائي ('+st.puzzles.mistakes.length+')</button>' : '')+'</div>'+
-      '<h2>حسب الموضوع</h2><div class="tile-grid">'+
+      groupSection('حسب الموضوع',
       themes.map(function(t){ var n=PUZZLES.filter(function(p){return p.theme===t;}).length; var solved=PUZZLES.filter(function(p){return p.theme===t&&st.puzzles.solved[p.id];}).length;
-        return '<button class="tile pz-theme" data-theme="'+esc(t)+'"><span class="icon-tile orange">'+I(puzzleThemeIcon(t),{duotone:true})+'</span>'+esc(t)+'<small>'+numOf(solved,n)+' محلولة</small></button>'; }).join('')+'</div>';
+        return '<button type="button" class="group-row tappable pz-theme" data-theme="'+esc(t)+'"><span class="icon-tile sm orange">'+I(puzzleThemeIcon(t),{duotone:true})+'</span><span class="row-text"><b>'+esc(t)+'</b><small>'+numOf(solved,n)+' محلولة</small></span><span class="row-value">'+n+' لغزاً</span><span class="row-chevron">'+I('chevron-left')+'</span></button>'; }).join(''));
     view.innerHTML=html;
     document.getElementById('pzStart').addEventListener('click',function(){ var p=pickPuzzle('مات في نقلة'); go('puzzle/'+p.id); });
     document.getElementById('pzDaily').addEventListener('click',function(){ go('puzzle/'+dailyPuzzle().id); });
@@ -672,8 +743,8 @@
     var pos=0, mistakes=0, hintStage=0, done=false, board=null;
     var isDaily=dailyPuzzle().id===p.id;
     function draw(){
-      var html='<div class="row between"><button class="btn ghost small" data-go="puzzles">'+I('chevron-right')+'كل الألغاز</button><span class="badge">'+esc(p.theme)+' · تصنيف '+p.rating+'</span></div>'+
-        '<h1>'+(isDaily?'لغز اليوم':'لغز')+': '+(p.side==='w'?'الأبيض يلعب':'الأسود يلعب')+'</h1>'+
+      var html='<div class="row between"><span class="badge">'+esc(p.theme)+' · تصنيف '+p.rating+'</span></div>'+
+        '<h1 class="screen-title">'+(isDaily?'لغز اليوم':'لغز')+': '+(p.side==='w'?'الأبيض يلعب':'الأسود يلعب')+'</h1>'+
         '<div id="pzCoach">'+UI.coach('جد أفضل نقلة. فكّر في الكشات والأخذات والتهديدات أولاً.')+'</div><div id="pzFb"></div>'+
         boardHTML('pzBoard')+
         '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="pzHint">'+I('lightbulb')+'تلميح</button><button class="btn" id="pzShow">'+I('eye')+'أرني الحل</button>'+threatBtnHTML('pzThreat')+'<button class="btn ghost" id="pzRetry">'+I('refresh')+'حاول مجدداً</button></div>'+
@@ -767,13 +838,14 @@
       else times={w:600,b:600};
       gameOver=false;
       var setupHTML='';
-      var html='<h1 class="play-title">'+(botMode?'معركة المحركات':'العب ضد المحرك')+'</h1>';
+      var html=botMode? '<h1 class="play-title">معركة المحركات</h1>' : largeTitle('العب','مباراة كاملة ضد المحرك، بمستوى يناسبك.');
       if(botMode){
         setupHTML='<p class="muted small" style="margin-top:10px">شاهد محركين يلعبان مباراة كاملة وتعلّم من نقلاتهما. يمكنك الإيقاف المؤقت أو بدء مباراة جديدة.</p>';
       } else {
-        setupHTML='<div class="card play-setup"><div class="row"><span><b>العب بـ:</b></span><button class="chip side-chip '+(cfg.side==='w'?'on':'')+'" data-side="w">الأبيض</button><button class="chip side-chip '+(cfg.side==='b'?'on':'')+'" data-side="b">الأسود</button></div>'+
-          '<div class="row" style="margin-top:8px"><span><b>مستوى المحرك:</b></span>'+Object.keys(LEVELS).map(function(k){return '<button class="chip lvl-chip '+(cfg.level===k?'on':'')+'" data-lvl="'+k+'">'+LEVELS[k].name+'</button>';}).join('')+'</div>'+
-          '<div class="row" style="margin-top:8px"><button class="chip '+(cfg.clock?'on':'')+'" id="clockToggle">ساعة 10 دقائق: '+(cfg.clock?'مفعلة':'معطلة')+'</button></div></div>';
+        setupHTML='<div class="play-setup">'+groupSection('إعداد المباراة',
+          '<div class="group-row seg-row"><span class="row-text"><b>العب بـ</b></span>'+segmentedHTML([{v:'w',label:'الأبيض'},{v:'b',label:'الأسود'}],cfg.side,'data-side','side-seg')+'</div>'+
+          '<div class="group-row seg-row"><span class="row-text"><b>مستوى المحرك</b></span>'+segmentedHTML(Object.keys(LEVELS).map(function(k){return {v:k,label:LEVELS[k].name};}),cfg.level,'data-lvl','lvl-seg')+'</div>'+
+          '<div class="group-row switch-row"><span class="icon-tile sm blue">'+I('clock',{duotone:true})+'</span><span class="row-text"><b>ساعة 10 دقائق</b><small>لكل لاعب</small></span><button type="button" class="ios-switch" role="switch" aria-checked="'+cfg.clock+'" id="clockToggle" aria-label="ساعة 10 دقائق"><span class="knob"></span></button></div>')+'</div>';
       }
       html+='<div class="play-board-section"><div id="playTopBar"></div>'+boardHTML('playBoard')+'<div id="playBottomBar"></div></div><div id="playStatus"></div>'+
         '<div class="row play-actions">'+
@@ -795,13 +867,13 @@
       else if(saved&&saved.over) updateStatus('هذه مباراة منتهية محفوظة. ابدأ مباراة جديدة للعب مجدداً.','info');
       else if(saved) updateStatus(board.game.turn()===cfg.side? 'استُعيدت مباراتك: دورك' : 'استُعيدت مباراتك: المحرك يفكر...');
       else updateStatus(cfg.side==='w'?'دورك: العب نقلتك الأولى':'المحرك يبدأ...');
+      bindSegmented(view);
       if(!botMode){
-        view.querySelectorAll('.side-chip').forEach(function(b){ b.addEventListener('click',function(){ cfg.side=this.getAttribute('data-side'); clearSaved(); draw(true); }); });
-        view.querySelectorAll('.lvl-chip').forEach(function(b){ b.addEventListener('click',function(){ cfg.level=this.getAttribute('data-lvl'); clearSaved(); draw(true); }); });
+        view.querySelectorAll('[data-side]').forEach(function(b){ b.addEventListener('click',function(){ cfg.side=this.getAttribute('data-side'); clearSaved(); draw(true); }); });
+        view.querySelectorAll('[data-lvl]').forEach(function(b){ b.addEventListener('click',function(){ cfg.level=this.getAttribute('data-lvl'); clearSaved(); draw(true); }); });
         document.getElementById('clockToggle').addEventListener('click',function(){
           cfg.clock=!cfg.clock;
-          this.classList.toggle('on',cfg.clock);
-          this.innerHTML=I('clock')+'ساعة 10 دقائق: '+(cfg.clock?'مفعلة':'معطلة');
+          this.setAttribute('aria-checked',cfg.clock);
           if(cfg.clock&&!gameOver) startClock();
           else if(clockTimer){ clearInterval(clockTimer); clockTimer=null; }
           updateBars(); savePlay();
@@ -922,11 +994,14 @@
   }
   function viewOpenings(){
     var st=S();
-    var html='<h1>تدريب الافتتاحيات</h1><p class="muted">العب نقلات ذخيرتك بنفسك، والمدرب يرد بنقلات الخصم ويشرح كل فكرة. الخطوط المستحقة للمراجعة تظهر أولاً.</p><div class="grid grid2">'+
-      OPENINGS.map(function(o){
+    var html=largeTitle('الافتتاحيات','العب نقلات ذخيرتك بنفسك، والمدرب يرد بنقلات الخصم ويشرح كل فكرة.')+
+      groupSection('ذخيرتك',OPENINGS.map(function(o){
         var rec=st.openings[o.id]; var due=openingDue(o);
-        return '<div class="card"><div class="row between"><b>'+esc(o.name)+'</b>'+(due?'<span class="badge">مستحقة للمراجعة</span>':'<span class="badge free">مراجعة حديثة</span>')+'</div><p class="muted small ltr" style="text-align:right">'+esc(o.nameEn)+'</p><p class="muted small">'+esc(o.desc)+'</p><p class="small">تلعب بـ'+(o.side==='w'?'الأبيض':'الأسود')+' · '+o.moves.length+' نقلة'+(rec? ' · أكملتها '+rec.completions+' مرة':' · لم تتدرب عليها بعد')+'</p><button class="btn primary" data-go="opening/'+o.id+'">'+I('play',{filled:true})+'ابدأ التدريب</button></div>';
-      }).join('')+'</div>';
+        return groupRow({icon:'flag',tone:'purple',title:o.name,
+          sub:o.desc,
+          extra:'<small>تلعب بـ'+(o.side==='w'?'الأبيض':'الأسود')+' · '+o.moves.length+' نقلة'+(rec? ' · أكملتها '+rec.completions+' مرة':' · لم تتدرب عليها بعد')+'</small>',
+          value:due?'مستحقة':'', go:'opening/'+o.id});
+      }).join(''),'الخطوط المستحقة للمراجعة تحتاج تدريباً قريباً لتترسخ في ذاكرتك.');
     view.innerHTML=html; bindGo(view);
   }
   function viewOpening(id){
@@ -934,8 +1009,8 @@
     if(!o){ view.innerHTML='<div class="card"><p>الافتتاحية غير موجودة.</p></div>'; return; }
     var idx=0, mistakes=0, done=false, board=null;
     function draw(){
-      var html='<div class="row between"><button class="btn ghost small" data-go="openings">كل الافتتاحيات</button><span class="badge">تلعب بـ'+(o.side==='w'?'الأبيض':'الأسود')+'</span></div>'+
-        '<h1>'+esc(o.name)+' <span class="muted small ltr">('+esc(o.nameEn)+')</span></h1><p class="muted">'+esc(o.desc)+'</p>'+
+      var html='<div class="row between"><span class="badge">تلعب بـ'+(o.side==='w'?'الأبيض':'الأسود')+'</span></div>'+
+        '<h1 class="screen-title">'+esc(o.name)+' <span class="muted small ltr">('+esc(o.nameEn)+')</span></h1><p class="muted">'+esc(o.desc)+'</p>'+
         '<div class="progress"><i style="width:'+(idx/o.moves.length*100)+'%"></i></div><p class="muted small">النقلة '+(Math.min(idx+1,o.moves.length))+' من '+o.moves.length+'</p>'+
         '<div id="opCoach"></div>'+boardHTML('opBoard')+
         '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="opHint">'+I('lightbulb')+'تلميح</button><button class="btn ghost" id="opRestart">'+I('refresh')+'إعادة</button></div><div id="opDone"></div>';
@@ -1005,7 +1080,7 @@
   /* ===== التحليل ===== */
   function viewAnalysis(){
     var board=null;
-    var html='<h1>لوحة التحليل</h1><p class="muted">حرّك القطع بحرية للطرفين، واستورد وضعية، واسأل المحرك عن أفضل نقلة.</p>'+
+    var html=largeTitle('التحليل','حرّك القطع بحرية للطرفين، واستورد وضعية، واسأل المحرك عن أفضل نقلة.')+
       boardHTML('anBoard')+
       '<div id="anEval"></div>'+
       '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" id="anBest">'+I('brain')+'أفضل نقلة للمحرك</button><button class="btn" id="anPlayBest">'+I('play',{filled:true})+'العب أفضل نقلة</button>'+threatBtnHTML('anThreat')+'<button class="btn" id="anUndo">'+I('undo')+'تراجع</button><button class="btn" id="anFlip">'+I('swap')+'قلب اللوحة</button><button class="btn" id="anReset">'+I('refresh')+'إعادة البداية</button></div>'+
@@ -1075,44 +1150,45 @@
   function viewProgress(){
     var st=S(); var lp=Store.levelProgress();
     var acc=st.puzzles.attempts? Math.round(st.puzzles.correct/st.puzzles.attempts*100):0;
-    var html='<h1>تقدمي</h1><div class="card"><div class="ring-wrap">'+UI.progressRing(lp.pct,lp.level)+'<div><h3 style="margin:0">المستوى '+lp.level+'</h3><p class="muted small">'+st.xp+' نقطة خبرة · '+(st.gems||0)+' جوهرة (تُكسب بالتعلم فقط)</p><p class="muted small">سلسلة حالية '+st.streak+' يوم · الأفضل '+st.bestStreak+' يوم</p></div></div></div>';
-    html+='<h2>سلسلة الأيام</h2><div class="streak-cal">';
+    var html=largeTitle('تقدمي')+'<div class="card profile-card"><div class="ring-wrap">'+UI.progressRing(lp.pct,lp.level)+'<div><h3 style="margin:0">المستوى '+lp.level+'</h3><p class="muted small">'+st.xp+' نقطة خبرة · '+(st.gems||0)+' جوهرة (تُكسب بالتعلم فقط)</p><p class="muted small">سلسلة حالية '+st.streak+' يوم · الأفضل '+st.bestStreak+' يوم</p></div></div></div>';
+    html+='<h2 class="ios-section-title">سلسلة الأيام</h2><div class="streak-cal">';
     var calLetters=['\u062d','\u0646','\u062b','\u0631','\u062e','\u062c','\u0633'];
     for(var d=27;d>=0;d--){ var dt=new Date(); dt.setDate(dt.getDate()-d); var k=Store.todayKey(dt); html+='<i class="'+(st.activity[k]?'on':'')+(d===0?' today':'')+'"><span class="cal-letter">'+calLetters[dt.getDay()]+'</span><span class="cal-num">'+dt.getDate()+'</span></i>'; }
     html+='</div>';
-    html+='<h2>الإنجازات</h2>'+achievements().map(function(a){
+    html+=groupSection('الإنجازات',achievements().map(function(a){
       var done=a.cur>=a.goal;
       return '<div class="ach '+(done?'unlocked':'')+'"><span class="ic">'+I(a.icon,{duotone:true,filled:done})+'</span><div class="ach-main"><b>'+esc(a.t)+'</b><div class="progress"><i style="width:'+Math.min(100,a.cur/a.goal*100)+'%"></i></div><span class="muted small">'+numOf(Math.min(a.cur,a.goal),a.goal)+'</span></div>'+(done?'<span class="badge free">مفتوح</span>':'')+'</div>';
-    }).join('');
-    html+='<h2>أرقامك</h2><div class="card">'+
-      '<div class="kv"><span>دقة الألغاز</span><b>'+acc+'٪ ('+st.puzzles.correct+' من '+st.puzzles.attempts+')</b></div>'+
-      '<div class="kv"><span>تصنيف الألغاز</span><b>'+st.puzzles.rating+'</b></div>'+
-      '<div class="kv"><span>ألغاز للمراجعة</span><b>'+st.puzzles.mistakes.length+'</b></div>'+
-      '<div class="kv"><span>مباريات ضد المحرك</span><b>'+st.games.played+' (فوز '+st.games.won+' · تعادل '+st.games.drawn+' · خسارة '+st.games.lost+')</b></div>'+
-      '<div class="kv"><span>هدف اليوم</span><b>'+numOf(st.daily.xp,(st.dailyGoal||15))+' نقطة</b></div></div>';
-    html+='<h2>تقدم الدورات</h2>'+COURSES.map(function(c){ var cp=courseProgress(c);
-      return '<div class="card" style="margin:8px 0"><div class="row between"><b>'+esc(c.title)+'</b><span class="muted small">'+numOf(cp.done,cp.total)+'</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div></div>';
-    }).join('');
+    }).join(''));
+    html+=groupSection('أرقامك',
+      groupRow({icon:'target',tone:'orange',title:'دقة الألغاز',value:acc+'٪ ('+st.puzzles.correct+' من '+st.puzzles.attempts+')'})+
+      groupRow({icon:'chart',tone:'blue',title:'تصنيف الألغاز',value:String(st.puzzles.rating)})+
+      groupRow({icon:'refresh',tone:'red',title:'ألغاز للمراجعة',value:String(st.puzzles.mistakes.length)})+
+      groupRow({icon:'swords',tone:'purple',title:'مباريات ضد المحرك',sub:'فوز '+st.games.won+' · تعادل '+st.games.drawn+' · خسارة '+st.games.lost,value:String(st.games.played)})+
+      groupRow({icon:'star',tone:'',title:'هدف اليوم',value:numOf(st.daily.xp,(st.dailyGoal||15))+' نقطة'}));
+    html+=groupSection('تقدم الدورات',COURSES.map(function(c){ var cp=courseProgress(c);
+      return groupRow({icon:courseIconName(c),tone:courseTone(c),title:c.title,value:numOf(cp.done,cp.total),extra:'<span class="progress row-progress"><i style="width:'+cp.pct+'%"></i></span>',go:'course/'+c.id});
+    }).join(''));
     /* الإعدادات */
     var set=st.settings||{};
-    html+='<h2>إعدادات اللوحة</h2><div class="card"><h3>لون اللوحة (كل الألوان مجانية)</h3><div class="row">'+
-      BOARD_THEMES.map(function(t){ return '<span style="text-align:center"><button class="swatch theme-swatch '+((set.boardTheme||'classic')===t[0]?'on':'')+'" data-theme="'+t[0]+'" aria-label="'+t[1]+'"><i style="background:'+t[2]+'"></i><i style="background:'+t[3]+'"></i><i style="background:'+t[3]+'"></i><i style="background:'+t[2]+'"></i></button><div class="muted small">'+t[1]+'</div></span>'; }).join('')+'</div>';
-    html+='<h3>شكل القطع</h3><div class="row">'+PIECE_SETS.map(function(p){
-      return '<button class="btn piece-set-btn '+((set.pieceSet||'cburnett')===p[0]?'primary':'')+'" data-set="'+p[0]+'">'+BoardUI.pieceSVG('n','w',p[0])+' '+p[1]+'</button>';
-    }).join('')+'</div>';
-    html+='<h3>خيارات</h3>'+
-      '<div class="row"><button class="chip set-toggle '+(set.sound!==false?'on':'')+'" data-k="sound">'+I('volume')+'الصوت: '+(set.sound!==false?'مفعّل':'معطّل')+'</button>'+
-      '<button class="chip set-toggle '+(set.threatened?'on':'')+'" data-k="threatened">'+I('eye')+'المربعات المهددة: '+(set.threatened?'مفعّلة':'معطّلة')+'</button>'+
-      '<button class="chip set-toggle '+(set.perspective?'on':'')+'" data-k="perspective">'+I('cube')+'منظور ثلاثي الأبعاد: '+(set.perspective?'مفعّل':'معطّل')+'</button>'+
-      '<button class="chip set-toggle '+(set.coords!==false?'on':'')+'" data-k="coords">'+I('grid')+'الإحداثيات: '+(set.coords!==false?'ظاهرة':'مخفية')+'</button></div>'+
-      '<p class="muted small">المربعات المهددة تعرض هجمات الخصم باللون الأحمر وقطعك المهددة باللون الكهرماني، في اللعب والألغاز والتحليل.</p></div>';
-    html+='<h2>بياناتك</h2><div class="card"><p class="muted small">تقدمك محفوظ في متصفح هذا الجهاز فقط، بلا حساب ولا خادم. صدّر نسخة احتياطية قبل تغيير الجهاز.</p>'+
-      '<div class="row"><button class="btn" id="expBtn">'+I('download')+'تصدير التقدم</button><button class="btn" id="impBtn">'+I('upload')+'استيراد التقدم</button><button class="btn danger" id="resetBtn">'+I('trash')+'مسح كل شيء والبدء من صفر</button></div>'+
-      '<label>نص التقدم (للتصدير والاستيراد)</label><textarea id="dataBox" class="ltr" placeholder="سيظهر هنا نص تقدمك عند التصدير، أو الصق نصاً لاستيراده"></textarea></div>'+
-      '<div class="row" style="margin-top:12px"><button class="btn" data-go="glossary" style="flex:1">'+I('book-open')+'المعجم</button><button class="btn" id="planAgain" style="flex:1">'+I('settings')+'تعديل خطتي</button></div>';
-    view.innerHTML=html; bindGo(view);
+    html+=groupSection('لون اللوحة','<div class="group-row swatch-row"><div class="row swatches">'+
+      BOARD_THEMES.map(function(t){ return '<span style="text-align:center"><button class="swatch theme-swatch '+((set.boardTheme||'classic')===t[0]?'on':'')+'" data-theme="'+t[0]+'" aria-label="'+t[1]+'"><i style="background:'+t[2]+'"></i><i style="background:'+t[3]+'"></i><i style="background:'+t[3]+'"></i><i style="background:'+t[2]+'"></i></button><div class="muted small">'+t[1]+'</div></span>'; }).join('')+'</div></div>','كل ألوان اللوحة مجانية.');
+    html+=groupSection('شكل القطع','<div class="group-row seg-row">'+segmentedHTML(PIECE_SETS.map(function(p){return {v:p[0],label:p[1]};}),set.pieceSet||'cburnett','data-set','piece-seg')+'</div>');
+    html+=groupSection('خيارات اللوحة',
+      switchRow('sound',set.sound!==false,'الصوت','أصوات النقلات والإكمال','volume','red')+
+      switchRow('threatened',!!set.threatened,'المربعات المهددة','هجمات الخصم بالأحمر وقطعك المهددة بالكهرماني','eye','orange')+
+      switchRow('perspective',!!set.perspective,'منظور ثلاثي الأبعاد','ميلان خفيف للوحة','cube','purple')+
+      switchRow('coords',set.coords!==false,'الإحداثيات','حروف وأرقام المربعات على الحواف','grid','blue'));
+    html+=groupSection('بياناتك',
+      '<div class="group-row"><span class="row-text"><small>تقدمك محفوظ في متصفح هذا الجهاز فقط، بلا حساب ولا خادم. صدّر نسخة احتياطية قبل تغيير الجهاز.</small></span></div>'+
+      '<button type="button" class="group-row tappable" id="expBtn"><span class="icon-tile sm blue">'+I('download',{duotone:true})+'</span><span class="row-text"><b>تصدير التقدم</b></span><span class="row-chevron">'+I('chevron-left')+'</span></button>'+
+      '<button type="button" class="group-row tappable" id="impBtn"><span class="icon-tile sm green">'+I('upload',{duotone:true})+'</span><span class="row-text"><b>استيراد التقدم</b></span><span class="row-chevron">'+I('chevron-left')+'</span></button>'+
+      '<div class="group-row"><span class="row-text"><label for="dataBox" class="field-label">نص التقدم (للتصدير والاستيراد)</label><textarea id="dataBox" class="ltr" placeholder="سيظهر هنا نص تقدمك عند التصدير، أو الصق نصاً لاستيراده"></textarea></span></div>'+
+      '<button type="button" class="group-row tappable destructive" id="resetBtn"><span class="icon-tile sm red">'+I('trash',{duotone:true})+'</span><span class="row-text"><b>مسح كل شيء والبدء من صفر</b></span></button>')+
+      groupSection('',groupRow({icon:'book-open',tone:'green',title:'المعجم',go:'glossary'})+
+      '<button type="button" class="group-row tappable" id="planAgain"><span class="icon-tile sm">'+I('settings',{duotone:true})+'</span><span class="row-text"><b>تعديل خطتي</b></span><span class="row-chevron">'+I('chevron-left')+'</span></button>');
+    view.innerHTML=html; bindGo(view); bindSegmented(view);
     view.querySelectorAll('.theme-swatch').forEach(function(b){ b.addEventListener('click',function(){ S().settings.boardTheme=this.getAttribute('data-theme'); Store.save(); renderTop(); viewProgress(); }); });
-    view.querySelectorAll('.piece-set-btn').forEach(function(b){ b.addEventListener('click',function(){ S().settings.pieceSet=this.getAttribute('data-set'); Store.save(); viewProgress(); UI.toast('تم تغيير شكل القطع'); }); });
+    view.querySelectorAll('[data-set]').forEach(function(b){ b.addEventListener('click',function(){ S().settings.pieceSet=this.getAttribute('data-set'); Store.save(); viewProgress(); UI.toast('تم تغيير شكل القطع'); }); });
     view.querySelectorAll('.set-toggle').forEach(function(b){ b.addEventListener('click',function(){
       var k=this.getAttribute('data-k'); var s=S().settings;
       if(k==='sound') s.sound=s.sound===false? true : false;
@@ -1140,13 +1216,14 @@
 
   /* ===== المعجم ===== */
   function viewGlossary(){
-    var html='<h1>المعجم</h1><p class="muted">مصطلحات الشطرنج بالعربية مع مقابلها الإنجليزي. ابحث عن أي مصطلح.</p><input type="text" id="glossSearch" placeholder="ابحث عن مصطلح..."><div id="glossList"></div>';
+    var html=largeTitle('المعجم','مصطلحات الشطرنج بالعربية مع مقابلها الإنجليزي.')+
+      '<div class="ios-search">'+I('search')+'<input type="text" id="glossSearch" placeholder="بحث" aria-label="ابحث عن مصطلح"></div><div id="glossList"></div>';
     view.innerHTML=html;
     function draw(q){
       var list=GLOSSARY.filter(function(g){ return !q||g.term.indexOf(q)>=0||g.en.toLowerCase().indexOf(q.toLowerCase())>=0||g.def.indexOf(q)>=0; });
-      document.getElementById('glossList').innerHTML=list.map(function(g){
-        return '<div class="card" style="margin:8px 0"><div class="row between"><b>'+esc(g.term)+'</b><span class="muted small ltr">'+esc(g.en)+'</span></div><p class="muted" style="margin:4px 0">'+esc(g.def)+'</p></div>';
-      }).join('')||'<div class="card"><p>لا نتائج. جرّب كلمة أخرى.</p></div>';
+      document.getElementById('glossList').innerHTML=list.length? groupSection('',list.map(function(g){
+        return '<div class="group-row"><span class="row-text"><b>'+esc(g.term)+'</b><small>'+esc(g.def)+'</small></span><span class="row-value ltr">'+esc(g.en)+'</span></div>';
+      }).join('')) : '<div class="card empty-state"><p>لا نتائج. جرّب كلمة أخرى.</p></div>';
     }
     draw('');
     document.getElementById('glossSearch').addEventListener('input',function(){ draw(this.value.trim()); });
@@ -1184,7 +1261,35 @@
     }
     renderPage(page,parts);
   }
+  var NAV_TITLES={home:'أكاديمية الشطرنج',path:'المسار',courses:'الدورات',puzzles:'الألغاز',play:'العب',openings:'الافتتاحيات',analysis:'التحليل',progress:'تقدمي',glossary:'المعجم'};
+  function navFor(page,parts){
+    if(page==='course'){ var c=courseById(parts[1]); setNav(c?c.title:'الدورة','courses','الدورات'); }
+    else if(page==='quiz'||page==='cheat'){ var c2=courseById(parts[1]); setNav(page==='quiz'?'اختبار الدورة':'ورقة المراجعة','course/'+parts[1],c2?c2.title:'الدورة'); }
+    else if(page==='puzzle') setNav('لغز','puzzles','الألغاز');
+    else if(page==='opening'){ var o=OPENINGS.filter(function(x){return x.id===parts[1];})[0]; setNav(o?o.name:'افتتاحية','openings','الافتتاحيات'); }
+    else if(page==='play'&&parts[1]==='bot') setNav('معركة المحركات','play','العب');
+    else if(page==='courses'||page==='openings'||page==='analysis'||page==='progress'||page==='glossary') setNav(NAV_TITLES[page],'home','الرئيسية');
+    else setNav(NAV_TITLES[page]||'أكاديمية الشطرنج');
+  }
+  /* سحب من الحافة للرجوع كما في iOS (في RTL من الحافة اليمنى) */
+  var swipeX=null;
+  view.addEventListener('touchstart',function(e){
+    var t=e.changedTouches[0];
+    swipeX=(t.clientX>window.innerWidth-26)? t.clientX : null;
+  },{passive:true});
+  view.addEventListener('touchend',function(e){
+    if(swipeX==null) return;
+    var dx=swipeX-e.changedTouches[0].clientX; swipeX=null;
+    var back=document.getElementById('navBack');
+    if(dx>70&&back&&!back.hidden) back.click();
+  },{passive:true});
   function renderPage(page,parts){
+    navFor(page,parts);
+    view.style.setProperty('--collapse','0');
+    document.body.classList.remove('is-scrolled');
+    var pushed=['course','lesson','quiz','cheat','puzzle','opening'].indexOf(page)>=0||(page==='play'&&parts[1]==='bot');
+    view.classList.remove('view-push','view-fade'); void view.offsetWidth;
+    view.classList.add(pushed?'view-push':'view-fade');
     if(page==='home') viewHome();
     else if(page==='path') viewPath();
     else if(page==='courses') viewCourses();
@@ -1201,6 +1306,7 @@
     else if(page==='progress') viewProgress();
     else if(page==='glossary') viewGlossary();
     else viewHome();
+    view.scrollTop=0;
   }
   window.addEventListener('hashchange',route);
   route();

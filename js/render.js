@@ -33,13 +33,42 @@
     root.innerHTML='<div class="toast">'+esc(msg)+'</div>';
     setTimeout(function(){ root.innerHTML=''; },2600);
   }
+  /* ورقة iOS: مقبض سحب، إغلاق بالسحب للأسفل، وتصغير الخلفية */
+  function bindSheetDrag(sheet,closeFn){
+    if(!sheet) return;
+    var startY=0,dy=0,dragging=false;
+    function down(e){
+      if(e.target.closest('button,input,textarea,select,a,.opt')) return;
+      dragging=true; dy=0; startY=e.clientY;
+      sheet.style.transition='none';
+      try{ sheet.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    function move(e){
+      if(!dragging) return;
+      dy=Math.max(0,e.clientY-startY);
+      sheet.style.transform='translateY('+dy+'px)';
+    }
+    function up(){
+      if(!dragging) return;
+      dragging=false;
+      sheet.style.transition='';
+      if(dy>90){ closeFn(); return; }
+      sheet.style.transform='';
+    }
+    sheet.addEventListener('pointerdown',down);
+    sheet.addEventListener('pointermove',move);
+    sheet.addEventListener('pointerup',up);
+    sheet.addEventListener('pointercancel',up);
+  }
   function modal(html){
     var root=document.getElementById('modalRoot');
-    root.innerHTML='<div class="modal-back" id="modalBack"><div class="modal"><button class="modal-close" id="modalClose" aria-label="إغلاق">'+icon('x')+'</button>'+html+'</div></div>';
+    root.innerHTML='<div class="modal-back" id="modalBack"><div class="modal ios-sheet" role="dialog" aria-modal="true"><div class="sheet-grabber" aria-hidden="true"></div><button class="modal-close" id="modalClose" aria-label="إغلاق">'+icon('x')+'</button>'+html+'</div></div>';
+    document.body.classList.add('sheet-open');
     document.getElementById('modalBack').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
     document.getElementById('modalClose').addEventListener('click',closeModal);
+    bindSheetDrag(root.querySelector('.modal'),closeModal);
   }
-  function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+  function closeModal(){ document.getElementById('modalRoot').innerHTML=''; document.body.classList.remove('sheet-open'); }
   /* حلقة تقدم SVG حقيقية: viewBox مربع وقوس بـ stroke-dasharray — دائرة دائماً بلا تمدد */
   function ringSVG(pct,size,r,sw){
     var p=Math.min(100,Math.max(0,pct));
@@ -65,5 +94,5 @@
       document.body.removeChild(ta);
     }
   }
-  window.UI={ esc:esc, ICONS:ICONS, icon:icon, coach:coach, coachSVG:coachSVG, Sound:Sound, toast:toast, modal:modal, closeModal:closeModal, progressRing:progressRing, miniRing:miniRing, copyText:copyText };
+  window.UI={ esc:esc, ICONS:ICONS, icon:icon, coach:coach, coachSVG:coachSVG, Sound:Sound, toast:toast, modal:modal, closeModal:closeModal, bindSheetDrag:bindSheetDrag, progressRing:progressRing, miniRing:miniRing, copyText:copyText };
 })();

@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v7") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v7 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v9") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v9 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -198,7 +198,7 @@ function makeWindow(seed) {
   ok(appSrc.includes('Math.min(100, st.daily.xp/(st.dailyGoal||15)*100)'), 'نسبة الهدف لا تتجاوز 100');
   ok(appSrc.includes('numOf(st.daily.xp'), 'أرقام الهدف بصياغة «من» مع عزل ثنائي الاتجاه');
   ok(appSrc.includes('week-letter') && appSrc.includes('cal-letter'), 'حروف الأيام تُرسم في الإكمال والتقدم');
-  ok(appSrc.indexOf('play-board-section') < appSrc.indexOf("setupHTML+'<h3>"), 'الرقعة قبل بطاقة الإعداد في صفحة اللعب');
+  ok(appSrc.indexOf('play-board-section') < appSrc.indexOf("setupHTML+'<h3>النقلات</h3>"), 'الرقعة قبل بطاقة الإعداد في صفحة اللعب');
 
   w2.location.hash = '#courses'; await sleep(250);
   const cardText = w2.document.querySelector('.course-card .course-card-text');
@@ -297,6 +297,91 @@ function makeWindow(seed) {
   const edgePieces = w2.document.querySelectorAll('#playBoard .piece-el.edge-a');
   ok(edgePieces.length === 4, 'قطع عمود a الأربع بالإزاحة عند البداية: ' + edgePieces.length);
   ok(w2.document.querySelectorAll('#playBoard .coords-layer .coord.rank').length === 8, 'أرقام الصفوف كاملة بعد الإزاحة');
+
+  /* 11) إعادة تصميم v3: لغة iOS، أيقونة الشاشة الرئيسية، شاشات البدء */
+  const pngSize = (p) => { const b = fs.readFileSync(path.join(root, p)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  const idx = read('index.html');
+  ok(css.includes('-apple-system') && css.includes('"SF Pro Text"'), 'مكدس خط SF النظامي');
+  ok(css.includes('--bg:#000000') && css.includes('--surface:#1C1C1E') && css.includes('--separator:rgba(84,84,88,.36)'), 'لوحة نظام iOS الداكنة');
+  ok(css.includes('--gold:#D9A441') && css.includes('--green:#30D158'), 'لون التمييز الذهبي وأخضر النظام');
+  ok(/\.topbar\{[^}]*backdrop-filter:blur\(20px\) saturate\(180%\)/.test(css), 'شريط تنقل بمادة iOS الضبابية');
+  ok(/\.bottom-nav\{[^}]*backdrop-filter:blur\(20px\) saturate\(180%\)/.test(css), 'شريط تبويبات بمادة iOS الضبابية');
+  ok(css.includes('.ios-large-title h1{font-size:34px'), 'عنوان كبير 34px كما في iOS');
+  ok(css.includes('body.is-scrolled .nav-title') && css.includes('--collapse'), 'انهيار العنوان الكبير عند التمرير');
+  ok(css.includes('.ios-group-body') && css.includes('.group-row') && css.includes('.row-chevron'), 'قوائم iOS المجمعة بفواصل شعرية');
+  ok(css.includes('.segmented') && css.includes('.seg-indicator'), 'تحكم مجزّأ بمؤشر منزلق');
+  ok(css.includes('.ios-switch[aria-checked="true"]{background:var(--green)}') && css.includes('translateX(-20px)'), 'مفتاح iOS أخضر بمقبض متحرك');
+  ok(css.includes('body.sheet-open #app{transform:scale(.955)'), 'تصغير الخلفية عند فتح الورقة');
+  ok(css.includes('.sheet-grabber') && css.includes('prefers-reduced-motion'), 'مقبض الورقة واحترام تقليل الحركة');
+  ok(css.includes('.view-push') && css.includes('viewPush'), 'انتقال دفع بين الشاشات');
+  ok(idx.includes('content="#000000"') && idx.includes('apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png"'), 'لون سمة أسود وأيقونة شاشة رئيسية PNG');
+  ok((idx.match(/apple-touch-startup-image/g) || []).length === 4, 'أربع شاشات بدء iPhone');
+  ok(JSON.stringify(pngSize('assets/icons/apple-touch-icon.png')) === '[180,180]', 'apple-touch-icon بمقاس 180×180');
+  ok(JSON.stringify(pngSize('assets/icons/icon-192.png')) === '[192,192]', 'icon-192 بمقاسه');
+  ok(JSON.stringify(pngSize('assets/icons/icon-512.png')) === '[512,512]', 'icon-512 بمقاسه');
+  ok(JSON.stringify(pngSize('assets/icons/icon-1024.png')) === '[1024,1024]', 'icon-1024 بمقاسه');
+  ok(JSON.stringify(pngSize('assets/icons/maskable-512.png')) === '[512,512]', 'maskable-512 بمقاسه');
+  ok(JSON.stringify(pngSize('assets/icons/splash-1170x2532.png')) === '[1170,2532]', 'شاشة بدء iPhone 13 بمقاسها');
+  ok(JSON.stringify(pngSize('assets/icons/splash-1242x2688.png')) === '[1242,2688]', 'شاشة بدء 1242×2688');
+  ok(JSON.stringify(pngSize('assets/icons/splash-1125x2436.png')) === '[1125,2436]', 'شاشة بدء 1125×2436');
+  ok(JSON.stringify(pngSize('assets/icons/splash-828x1792.png')) === '[828,1792]', 'شاشة بدء 828×1792');
+  const man = JSON.parse(read('manifest.json'));
+  ok(man.theme_color === '#000000' && man.background_color === '#081F16', 'ألوان البيان: سمة سوداء وخلفية خضراء عميقة');
+  ok(man.icons.some(i => i.src === 'assets/icons/icon-192.png' && i.sizes === '192x192' && i.type === 'image/png'), 'البيان يدرج icon-192 PNG');
+  ok(man.icons.some(i => i.src === 'assets/icons/icon-512.png' && i.sizes === '512x512'), 'البيان يدرج icon-512');
+  ok(man.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512'), 'البيان يدرج أيقونة maskable');
+  ok(read('sw.js').includes('splash-1170x2532.png') && read('sw.js').includes('icon-1024.png') && read('sw.js').includes("cache:'reload'"), 'عامل الخدمة يخزن الأيقونات وشاشات البدء بتحديث قسري');
+
+  w2.location.hash = '#home'; await sleep(250);
+  ok(!!w2.document.querySelector('.ios-large-title h1'), 'العنوان الكبير في الرئيسية');
+  ok(!!w2.document.getElementById('navTitle') && !!w2.document.getElementById('navBack'), 'عنوان شريط التنقل وزر الرجوع موجودان');
+  ok(w2.document.querySelectorAll('.ios-group .group-row').length >= 4, 'صفوف مجمعة في الرئيسية: ' + w2.document.querySelectorAll('.ios-group .group-row').length);
+  const vw2 = w2.document.getElementById('view');
+  vw2.scrollTop = 120; vw2.dispatchEvent(new w2.Event('scroll')); await sleep(30);
+  ok(w2.document.body.classList.contains('is-scrolled'), 'التمرير يفعّل انهيار العنوان الكبير');
+  vw2.scrollTop = 0; vw2.dispatchEvent(new w2.Event('scroll')); await sleep(30);
+  ok(!w2.document.body.classList.contains('is-scrolled'), 'العودة للأعلى تلغي الانهيار');
+
+  w2.location.hash = '#courses'; await sleep(250);
+  ok(w2.document.querySelectorAll('.segmented .seg').length >= 7, 'مجزّأ مواضيع الدورات: ' + w2.document.querySelectorAll('.segmented .seg').length);
+  ok(!!w2.document.querySelector('.segmented .seg.on') && !!w2.document.querySelector('.seg-indicator'), 'المجزّأ بمؤشر وقسم نشط');
+  ok(w2.document.querySelectorAll('[data-band]').length === 4, 'مجزّأ التصنيفات بأربعة أقسام');
+
+  w2.location.hash = '#course/basics'; await sleep(250);
+  const navBack = w2.document.getElementById('navBack');
+  ok(navBack && !navBack.hidden && navBack.textContent.includes('الدورات'), 'زر رجوع iOS باسم الشاشة السابقة');
+  ok(w2.document.body.classList.contains('nav-inline-always'), 'العنوان المضمّن ظاهر دائماً في الشاشات المدفوعة');
+  navBack.click(); await sleep(250);
+  ok(w2.location.hash === '#courses', 'زر الرجوع يعود لشاشة الدورات: ' + w2.location.hash);
+
+  w2.location.hash = '#play'; await sleep(250);
+  ok(w2.document.querySelectorAll('[data-side]').length === 2 && w2.document.querySelectorAll('[data-lvl]').length === 3, 'مجزّآ اللون والمستوى في اللعب');
+  const clockSw = w2.document.getElementById('clockToggle');
+  ok(!!clockSw && clockSw.classList.contains('ios-switch') && clockSw.getAttribute('role') === 'switch', 'مفتاح الساعة بأسلوب iOS');
+  const clockBefore = clockSw.getAttribute('aria-checked');
+  clockSw.click(); await sleep(40);
+  ok(clockSw.getAttribute('aria-checked') !== clockBefore, 'مفتاح الساعة يتبدل عند النقر');
+
+  w2.location.hash = '#progress'; await sleep(250);
+  const switches = w2.document.querySelectorAll('.ios-switch.set-toggle');
+  ok(switches.length === 4, 'أربعة مفاتيح إعدادات iOS: ' + switches.length);
+  ok([...switches].every(s => s.querySelector('.knob')), 'كل مفتاح بمقبض');
+  ok(w2.document.querySelectorAll('[data-set]').length === 3, 'مجزّأ أشكال القطع بثلاثة أقسام');
+  ok(w2.document.querySelectorAll('.ios-group').length >= 5, 'أقسام مجمعة في التقدم: ' + w2.document.querySelectorAll('.ios-group').length);
+  ok(!!w2.document.querySelector('.group-row.destructive #resetBtn, .group-row.destructive'), 'صف مسح مدمّر بالأحمر');
+
+  w2.location.hash = '#path'; await sleep(250);
+  w2.document.querySelector('.duo-node.current').click(); await sleep(40);
+  ok(w2.document.body.classList.contains('sheet-open'), 'فتح ورقة العقدة يصغّر الخلفية');
+  ok(!!w2.document.querySelector('.node-sheet .sheet-handle'), 'ورقة العقدة بمقبض سحب');
+  w2.document.querySelector('.node-sheet-back').click(); await sleep(30);
+  ok(!w2.document.body.classList.contains('sheet-open'), 'إغلاق الورقة يعيد الخلفية');
+
+  w2.document.querySelector('[data-route="more"]').click(); await sleep(60);
+  ok(!!w2.document.querySelector('.modal .sheet-grabber'), 'ورقة المزيد بمقبض iOS');
+  ok(w2.document.querySelectorAll('.modal .group-row').length === 6, 'صفوف المزيد الستة مجمعة: ' + w2.document.querySelectorAll('.modal .group-row').length);
+  w2.document.getElementById('modalClose').click(); await sleep(30);
+  ok(!w2.document.querySelector('.modal'), 'إغلاق ورقة المزيد يعمل');
 
   console.log(failures ? ('فشل اختبار الدخان: ' + failures) : 'نجح اختبار الدخان كاملاً');
   process.exit(failures ? 1 : 0);
