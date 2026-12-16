@@ -359,11 +359,9 @@
     });
   }
   var duoResizeT=null;
-  /* ارتفاع التطبيق = مقاس الشاشة بالضبط: في وضع الشاشة الرئيسية نأخذ ارتفاع الشاشة الكامل، وفي Safari ارتفاع النافذة الفعلي */
+  /* ارتفاع التطبيق = ارتفاع إطار العرض الفعلي بالضبط (مع شريط حالة أسود يطابق إطار الشاشة الرئيسية الشاشةَ كاملة) */
   function setAppH(){
-    var standalone=window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
-    var h=standalone? Math.max(window.innerHeight,window.screen.height||0) : window.innerHeight;
-    document.documentElement.style.setProperty('--app-h',h+'px');
+    document.documentElement.style.setProperty('--app-h',window.innerHeight+'px');
   }
   setAppH();
   window.addEventListener('resize',function(){
