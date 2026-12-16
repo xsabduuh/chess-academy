@@ -400,7 +400,6 @@
         /* التسمية بجانب العقدة لا تحتها: للداخل عند التأرجح، وعكس اتجاه القطعة التالية عند المركز */
         var labelSide=pt.dx>0? 'side-left' : (pt.dx<0? 'side-right' : (delta>0? 'side-left' : 'side-right'));
         html+='<div class="duo-node-wrap" data-dx="'+pt.dx+'" style="left:'+pt.x+'%;top:'+pt.y+'px">'+
-          (isCur?'<span class="start-bubble">ابدأ</span>':'')+
           '<button class="duo-node '+state+'" style="--course:'+courseIOSColor(course)+';--course-dark:color-mix(in srgb,'+courseIOSColor(course)+' 58%,#000000)" data-node="'+l.id+'" aria-label="'+esc(l.title)+'" aria-expanded="false">'+I(iconName,{filled:true})+(isDone?'<span class="node-check">'+I('check',{filled:true})+'</span>':'')+'</button>'+
           '<span class="node-label '+labelSide+'"><span class="lbl">'+esc(shortTitle(l.title))+'</span>'+(isDone?starsHTML(stars):'')+'</span></div>';
         if(i===1||i===5||isCur){
@@ -410,7 +409,7 @@
           var segDx=hasNext? (pt.dx+nextDx)/2 : (pt.dx+prevDx)/2;
           var mSide=segDx>=0? 'left:2%' : 'right:2%';
           html+='<span class="map-mascot" style="'+mSide+';top:'+midY+'px" aria-hidden="true">'+(window.Icons?Icons.mascot(mascotKind,'mascot'):'')+'</span>';
-          if(isCur) html+='<span class="map-speech" style="'+(segDx>=0?'left:calc(2% + 84px)':'right:calc(2% + 84px)')+';top:'+midY+'px">أنت هنا، هيا نبدأ</span>';
+          if(isCur) html+='<span class="map-speech '+(segDx>=0?'speech-l':'speech-r')+'" style="'+(segDx>=0?'left:calc(2% + 88px)':'right:calc(2% + 88px)')+';top:'+midY+'px">أنت هنا، هيا نبدأ</span>';
         }
         if(i%3===2&&hasNext){
           var dSeg=(pt.dx+nextDx)/2;

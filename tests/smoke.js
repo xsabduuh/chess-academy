@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v10") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v10 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v11") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v11 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -150,7 +150,7 @@ function makeWindow(seed) {
   const nodes = w2.document.querySelectorAll('.duo-node');
   ok(nodes.length === 14, 'خريطة الأساسيات 14 عقدة: ' + nodes.length);
   ok([...nodes].every(n => n.querySelector('svg')), 'كل عقدة بأيقونة SVG');
-  ok(!!w2.document.querySelector('.duo-node.current') && !!w2.document.querySelector('.start-bubble'), 'العقدة الحالية بفقاعة ابدأ');
+  ok(!!w2.document.querySelector('.duo-node.current') && !w2.document.querySelector('.start-bubble') && !!w2.document.querySelector('.map-speech'), 'العقدة الحالية بفقاعة كلام واحدة بلا فقاعة ابدأ متداخلة');
   ok(!!w2.document.querySelector('.unit-banner') && !!w2.document.querySelector('.map-mascot svg'), 'لافتة وحدة وتميمة بجانب المسار');
   ok(noEmoji(pathHtml) && noGlyph(pathHtml), 'المسار بلا إيموجي ولا رموز شطرنج');
   w2.document.querySelector('.duo-node.current').click(); await sleep(40);
