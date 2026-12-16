@@ -175,11 +175,23 @@
   };
   Board.prototype.positionPiece=function(p,animate){
     var d=this.displayXY(p.sq);
-    if(!animate) p.el.style.transition='none';
+    var dist=0;
+    if(p._dx!=null){ var ddx=d.x-p._dx, ddy=d.y-p._dy; dist=Math.sqrt(ddx*ddx+ddy*ddy); }
+    p._dx=d.x; p._dy=d.y;
+    if(!animate){ p.el.style.transition='none'; }
+    else if(dist>0){
+      /* مدة الانزلاق تتناسب مع المسافة: نقلة قصيرة سريعة ونقلة طويلة سلسة بلا قفز */
+      var dur=Math.round(Math.min(360,Math.max(180,150+dist*55)));
+      p.el.style.transitionDuration=dur+'ms,200ms';
+      p.el.classList.add('moving');
+      if(p.type==='n'){ p.el.style.setProperty('--hop-dur',dur+'ms'); p.el.classList.add('hop'); }
+      if(p._moveT) clearTimeout(p._moveT);
+      (function(pp){ pp._moveT=setTimeout(function(){ pp.el.classList.remove('moving'); pp.el.classList.remove('hop'); },dur+40); })(p);
+    }
     p.el.style.transform='translate('+(d.x*100)+'%,'+(d.y*100)+'%)';
     /* عمود a: إزاحة القطعة قليلاً عن الحافة اليسرى فلا تغطي زاويتها أرقام الصفوف */
     p.el.classList.toggle('edge-a',d.x===0);
-    if(!animate){ void p.el.offsetWidth; p.el.style.transition=''; }
+    if(!animate){ void p.el.offsetWidth; p.el.style.transition=''; p.el.style.transitionDuration=''; }
   };
   Board.prototype.syncPieces=function(animate){
     var board=this.game.board();
@@ -193,11 +205,26 @@
       var found=null;
       self.pieces.forEach(function(p){ if(!found&&!used[p.id]&&p.sq===sq&&p.type===want.type&&p.color===want.color) found=p; });
       if(!found) self.pieces.forEach(function(p){ if(!found&&!used[p.id]&&p.type===want.type&&p.color===want.color) found=p; });
+      var promoSwap=null;
+      if(!found&&(sq[1]==='8'||sq[1]==='1')){
+        /* ترقية: البيدق نفسه ينزلق إلى مربع الترقية ثم يتحول إلى القطعة الجديدة */
+        var wantRank=sq[1]==='8'?'7':'2', wantFile=FILES.indexOf(sq[0]);
+        self.pieces.forEach(function(p){
+          if(!found&&!used[p.id]&&p.type==='p'&&p.color===want.color&&p.sq[1]===wantRank&&Math.abs(FILES.indexOf(p.sq[0])-wantFile)<=1){ found=p; promoSwap=want.type; }
+        });
+      }
       if(found){
         used[found.id]=true;
         var moved=found.sq!==sq;
         found.sq=sq;
         self.positionPiece(found,animate&&moved);
+        if(promoSwap){
+          found.type=promoSwap;
+          (function(pp,nt){
+            var wait=animate?300:0;
+            setTimeout(function(){ pp.el.innerHTML=pieceSVG(nt,pp.color); pp.el.setAttribute('aria-label',NAMES[nt]); pp.el.classList.remove('pop-in'); void pp.el.offsetWidth; pp.el.classList.add('pop-in'); },wait);
+          })(found,promoSwap);
+        }
         newPieces.push(found);
       } else {
         var np={id:self.nextId++,type:want.type,color:want.color,sq:sq,el:self.createPieceEl(want.type,want.color)};

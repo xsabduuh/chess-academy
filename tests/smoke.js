@@ -115,14 +115,14 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v11") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v11 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v12") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v12 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
   /* 7) إعادة تصميم v2: أيقونات SVG وخريطة Duolingo وهيكل الهاتف ومقاس الرقعة */
   const noEmoji = (str) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(str);
   const noGlyph = (str) => !/[♔-♟]/.test(str);
-  ok(css.includes('height:100dvh') && css.includes('grid-template-rows:auto minmax(0,1fr) auto'), 'هيكل التطبيق 100dvh بشبكة');
+  ok(css.includes('height:var(--app-h,100dvh)') && css.includes('grid-template-rows:auto minmax(0,1fr) auto'), 'هيكل التطبيق بمقاس الشاشة الفعلي بشبكة');
   ok(/\.view\{[^}]*overflow-y:auto/.test(css), 'منطقة العرض هي حاوية التمرير');
   ok(/\.bottom-nav\{[^}]*position:relative/.test(css), 'التنقل داخل التدفق لا يغطي المحتوى');
   ok(!/\.board-stage\{[^}]*vw/.test(css) && !/\.board\{[^}]*vw/.test(css) && css.includes('.board-stage{width:min(100%,572px)'), 'الرقعة تُقاس من حاويتها لا من vw');
@@ -331,6 +331,11 @@ function makeWindow(seed) {
   ok(man.icons.some(i => i.src === 'assets/icons/icon-512.png' && i.sizes === '512x512'), 'البيان يدرج icon-512');
   ok(man.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512'), 'البيان يدرج أيقونة maskable');
   ok(read('sw.js').includes('splash-1170x2532.png') && read('sw.js').includes('icon-1024.png') && read('sw.js').includes("cache:'reload'"), 'عامل الخدمة يخزن الأيقونات وشاشات البدء بتحديث قسري');
+  ok(read('index.html').includes('apple-touch-icon-precomposed') && read('index.html').includes('icon-167.png') && read('index.html').includes('icon-152.png') && read('index.html').includes('icon-120.png'), 'روابط أيقونة آيفون بكل المقاسات مع precomposed');
+  ok(read('sw.js').includes("'apple-touch-icon.png'") && read('sw.js').includes('icon-120.png'), 'عامل الخدمة يخزن أيقونة الجذر والمقاسات الإضافية');
+  ok(!!w2.document.documentElement.style.getPropertyValue('--app-h'), 'ارتفاع التطبيق مضبوط على مقاس النافذة الفعلي: ' + w2.document.documentElement.style.getPropertyValue('--app-h'));
+  ok(read('css/style.css').includes('height:var(--app-h,100dvh)') && read('css/style.css').includes('body{position:fixed;inset:0'), 'هيكل التطبيق يملأ الشاشة بالضبط بلا فراغ سفلي');
+  ok(read('js/board.js').includes("classList.add('moving')") && read('js/board.js').includes('hop') && read('js/board.js').includes('promoSwap'), 'أنميشن القطع: طبقة حركة وقفزة حصان وترقية منزلقة');
 
   w2.location.hash = '#home'; await sleep(250);
   ok(!!w2.document.querySelector('.ios-large-title h1'), 'العنوان الكبير في الرئيسية');

@@ -1,7 +1,7 @@
 /* عامل الخدمة: هيكل أساسي مخزن مسبقاً، بيانات وقطع تُخزن عند أول جلب، وصفحة HTML بتحديث خلفي */
-var CACHE = 'chess-academy-v11';
+var CACHE = 'chess-academy-v12';
 var CORE = [
-  '.', 'index.html', 'css/style.css', 'manifest.json', 'assets/icons/icon.svg', 'assets/icons/apple-touch-icon.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-512.png', 'assets/icons/icon-1024.png',
+  '.', 'index.html', 'css/style.css', 'manifest.json', 'assets/icons/icon.svg', 'assets/icons/apple-touch-icon.png', 'apple-touch-icon.png', 'assets/icons/icon-120.png', 'assets/icons/icon-152.png', 'assets/icons/icon-167.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-512.png', 'assets/icons/icon-1024.png',
   'assets/icons/splash-1170x2532.png', 'assets/icons/splash-1242x2688.png', 'assets/icons/splash-1125x2436.png', 'assets/icons/splash-828x1792.png',
   'js/vendor/chess.js', 'js/storage.js', 'js/engine.js', 'js/engine-worker.js', 'js/loader.js',
   'js/pieces-data.js', 'js/icons.js', 'js/board.js', 'js/render.js', 'js/app.js'

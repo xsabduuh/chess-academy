@@ -359,10 +359,16 @@
     });
   }
   var duoResizeT=null;
+  /* ارتفاع التطبيق = ارتفاع النافذة الفعلي دائماً: لا فراغ أسفل الشاشة في Safari ولا في وضع الشاشة الرئيسية */
+  function setAppH(){ document.documentElement.style.setProperty('--app-h',window.innerHeight+'px'); }
+  setAppH();
   window.addEventListener('resize',function(){
+    setAppH();
     clearTimeout(duoResizeT);
     duoResizeT=setTimeout(function(){ layoutDuoPaths(document); },120);
   });
+  window.addEventListener('orientationchange',function(){ setTimeout(setAppH,60); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',setAppH);
   function roadmapHTML(course,compact){
     var st=S(); var sections=[]; var seen={};
     course.lessons.forEach(function(l){ if(!seen[l.section]){ seen[l.section]=true; sections.push(l.section); } });
