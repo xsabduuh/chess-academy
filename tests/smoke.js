@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v12") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v12 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v13") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v13 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
