@@ -1,1 +1,39 @@
-{"background_color":"#081711","description":"تطبيق عربي شخصي لتعلم الشطرنج من الصفر: دروس وألغاز ولعب ضد المحرك وافتتاحيات وتحليل، كل المحتوى مجاني وبدون تسجيل دخول.","dir":"rtl","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"assets/icons/icon.svg","type":"image/svg+xml"}],"lang":"ar","name":"أكاديمية الشطرنج","orientation":"portrait","scope":".","short_name":"الشطرنج","start_url":".","theme_color":"#081711"}
+{
+  "background_color": "#081711",
+  "description": "تطبيق عربي شخصي لتعلم الشطرنج من الصفر: دروس وألغاز ولعب ضد المحرك وافتتاحيات وتحليل، كل المحتوى مجاني وبدون تسجيل دخول.",
+  "dir": "rtl",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "assets/icons/maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "assets/icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "ar",
+  "name": "أكاديمية الشطرنج",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "الشطرنج",
+  "start_url": ".",
+  "theme_color": "#081711"
+}
