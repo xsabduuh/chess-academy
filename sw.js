@@ -1,5 +1,5 @@
 /* عامل الخدمة: هيكل أساسي مخزن مسبقاً، بيانات وقطع تُخزن عند أول جلب، وصفحة HTML بتحديث خلفي */
-var CACHE = 'chess-academy-v6';
+var CACHE = 'chess-academy-v7';
 var CORE = [
   '.', 'index.html', 'css/style.css', 'manifest.json', 'assets/icons/icon.svg',
   'js/vendor/chess.js', 'js/storage.js', 'js/engine.js', 'js/engine-worker.js', 'js/loader.js',

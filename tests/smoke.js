@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v6") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v6 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v7") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v7 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -248,7 +248,7 @@ function makeWindow(seed) {
   const duoSvg = duoSvgs[0];
   ok(!!duoSvg && duoSvgs.every(s => !s.hasAttribute('preserveAspectRatio')), 'مسار الخريطة بلا preserveAspectRatio=none');
   const devAttr = Math.max(...duoSvgs.map(s => parseFloat(s.getAttribute('data-max-dev')) || 0));
-  ok(devAttr >= 12, 'انحراف المنحنى المقاس ≥12px: ' + devAttr);
+  ok(devAttr >= 20, 'انحراف المنحنى المقاس ≥20px: ' + devAttr);
   const dFull = duoSvgs.map(s => s.querySelector('path.track').getAttribute('d')).sort((a, b) => b.length - a.length)[0];
   const segNums = dFull.match(/-?\d+\.?\d*/g).map(Number);
   let maxDev = 0;
@@ -259,7 +259,7 @@ function makeWindow(seed) {
     const vx = p2x - p1x, vy = p2y - p1y, len = Math.hypot(vx, vy) || 1;
     maxDev = Math.max(maxDev, Math.abs(vx * (my - cy) - vy * (mx - cx)) / len);
   }
-  ok(maxDev >= 12, 'انحراف منتصف المنحنى عن الوتر ≥12px (حساب مستقل): ' + maxDev.toFixed(1));
+  ok(maxDev >= 20, 'انحراف منتصف المنحنى عن الوتر ≥20px (حساب مستقل): ' + maxDev.toFixed(1));
   ok(duoSvg.getAttribute('viewBox').startsWith('0 0 360 '), 'viewBox المسار بالبكسل الفعلي: ' + duoSvg.getAttribute('viewBox'));
 
   w2.location.hash = '#play'; await sleep(250);
@@ -271,6 +271,32 @@ function makeWindow(seed) {
   const zOf = (sel) => { const m = css.match(new RegExp(sel.replace('.', '\\.') + '\\{[^}]*z-index:(\\d+)')); return m ? Number(m[1]) : -1; };
   ok(zOf('.coords-layer') > zOf('.pieces-layer'), 'طبقة الإحداثيات فوق طبقة القطع: ' + zOf('.coords-layer') + ' > ' + zOf('.pieces-layer'));
   ok(/\.coord\{[^}]*font-size:clamp\(10px/.test(css), 'حجم خط الإحداثيات مقروء');
+
+  /* 10) تلميع v2.3: تأرجح واسع، تسميات بجانب العقد، انحراف ≥20، أرقام صفوف صافية */
+  w2.location.hash = '#course/basics'; await sleep(250);
+  const wraps = [...w2.document.querySelectorAll('.duo-node-wrap')];
+  const dxs = wraps.map(el => Math.abs(parseFloat(el.getAttribute('data-dx')) || 0));
+  ok(Math.max(...dxs) >= 80, 'أقصى تأرجح للعقد ≥80px عند عرض 390: ' + Math.max(...dxs));
+  const leftPcts = wraps.map(el => parseFloat(el.style.left));
+  ok(leftPcts.every(p => p >= 20 && p <= 80), 'مراكز العقد داخل الحاوية بهوامش: ' + Math.min(...leftPcts).toFixed(1) + '%–' + Math.max(...leftPcts).toFixed(1) + '%');
+  const labels = [...w2.document.querySelectorAll('.duo-node-wrap .node-label')];
+  ok(labels.length === wraps.length && labels.every(l => l.classList.contains('side-left') || l.classList.contains('side-right')), 'كل تسمية بجانب عقدتها بجهة محددة: ' + labels.length);
+  ok(labels.every(l => l.querySelector('.lbl')), 'نص التسمية داخل عنصر مقصوص لسطرين');
+  ok(/\.node-label\{[^}]*position:absolute[^}]*top:50%[^}]*transform:translateY\(-50%\)/.test(css), 'التسمية بجانب العقدة عمودياً لا تحتها');
+  ok(css.includes('.node-label.side-left{right:calc(100% + 9px)}') && css.includes('.node-label.side-right{left:calc(100% + 9px)}'), 'إزاحة التسمية بعيداً عن خط المسار');
+  ok(css.includes('-webkit-line-clamp:2'), 'التسمية بسطرين كحد أقصى');
+  ok(!/\.node-label\{[^}]*margin-top/.test(css), 'لا تسمية تحت العقدة تغطي منتصف المنحنى');
+  ok(/\.duo-node-wrap\{[^}]*transform:translate\(-50%,-50%\)[^}]*width:86px[^}]*height:86px/.test(css), 'غلاف العقدة مربع مركزي حول نقطة المسار');
+  ok(appSrc.includes('var swing=[0,60,95,60,0,-60,-95,-60]') && appSrc.includes('KX=0.64') && appSrc.includes('KY=0.34'), 'نمط التأرجح والمماسان القويان في الكود');
+  const dev23 = Math.max(...[...w2.document.querySelectorAll('.duo-path')].map(s => parseFloat(s.getAttribute('data-max-dev')) || 0));
+  ok(dev23 >= 20, 'انحراف منحنى v2.3 ≥20px: ' + dev23);
+
+  w2.location.hash = '#play'; await sleep(250);
+  ok(/\.coord\.rank\{[^}]*left:1px[^}]*padding-top:1px/.test(css), 'أرقام الصفوف ملاصقة لزاوية المربع');
+  ok(css.includes('.piece-el.edge-a{padding:.45% .45% .45% 2.2%}'), 'قطع عمود a مزاحة عن الحافة اليسرى');
+  const edgePieces = w2.document.querySelectorAll('#playBoard .piece-el.edge-a');
+  ok(edgePieces.length === 4, 'قطع عمود a الأربع بالإزاحة عند البداية: ' + edgePieces.length);
+  ok(w2.document.querySelectorAll('#playBoard .coords-layer .coord.rank').length === 8, 'أرقام الصفوف كاملة بعد الإزاحة');
 
   console.log(failures ? ('فشل اختبار الدخان: ' + failures) : 'نجح اختبار الدخان كاملاً');
   process.exit(failures ? 1 : 0);

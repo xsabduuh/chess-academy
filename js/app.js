@@ -199,18 +199,19 @@
     if((idx+1)%4===0) return 'puzzle-node';
     return 'book-node';
   }
-  /* منحنى المسار بإحداثيات بكسل حقيقية: Catmull-Rom→Bézier بمماس قوي (0.36 من متجه الجارين
-     ≈ 0.7 من طول القطعة) فينحني بوضوح بين العقد كما في Duolingo، بلا أي تحجيم غير منتظم */
+  /* منحنى المسار بإحداثيات بكسل حقيقية: Catmull-Rom→Bézier بمماس أفقي قوي (KX=0.64)
+     ومماس عمودي معتدل (KY=0.34) فينحني بوضوح S بين العقد كما في Duolingo (انحراف منتصف
+     ≥20px عند أقصى تأرجح) دون أي تجاوز عمودي أو حلقات، وبلا تحجيم غير منتظم */
   function duoCurve(points){
     if(!points.length) return {d:'',maxDev:0};
     function f(v){ return Math.round(v*10)/10; }
     if(points.length===1) return {d:'M '+f(points[0].x)+' '+f(points[0].y),maxDev:0};
-    var K=0.36, maxDev=0;
+    var KX=0.64, KY=0.34, maxDev=0;
     var d='M '+f(points[0].x)+' '+f(points[0].y);
     if(points.length===2){
       /* قسمان فقط: قوس جانبي صريح بدل خط مستقيم */
       var a=points[0], b=points[1], vx=b.x-a.x, vy=b.y-a.y, len=Math.sqrt(vx*vx+vy*vy)||1;
-      var px=-vy/len, py=vx/len, bow=len*0.16;
+      var px=-vy/len, py=vx/len, bow=len*0.24;
       var q1={x:a.x+vx*0.33+px*bow, y:a.y+vy*0.33+py*bow};
       var q2={x:b.x-vx*0.33+px*bow, y:b.y-vy*0.33+py*bow};
       d+=' C '+f(q1.x)+' '+f(q1.y)+', '+f(q2.x)+' '+f(q2.y)+', '+f(b.x)+' '+f(b.y);
@@ -221,8 +222,8 @@
     var segments=[];
     for(var i=0;i<points.length-1;i++){
       var p0=points[i-1]||points[i], p1=points[i], p2=points[i+1], p3=points[i+2]||p2;
-      var c1={x:p1.x+(p2.x-p0.x)*K, y:p1.y+(p2.y-p0.y)*K};
-      var c2={x:p2.x-(p3.x-p1.x)*K, y:p2.y-(p3.y-p1.y)*K};
+      var c1={x:p1.x+(p2.x-p0.x)*KX, y:p1.y+(p2.y-p0.y)*KY};
+      var c2={x:p2.x-(p3.x-p1.x)*KX, y:p2.y-(p3.y-p1.y)*KY};
       var seg=' C '+f(c1.x)+' '+f(c1.y)+', '+f(c2.x)+' '+f(c2.y)+', '+f(p2.x)+' '+f(p2.y);
       segments.push(seg);
       d+=seg;
@@ -269,7 +270,11 @@
     course.lessons.forEach(function(l){ if(!seen[l.section]){ seen[l.section]=true; sections.push(l.section); } });
     var currentId=null;
     course.lessons.forEach(function(l){ if(!currentId&&!st.lessonsDone[l.id]) currentId=l.id; });
-    var offsets=[50,67,78,67,50,33,22,33];
+    /* تأرجح واسع بالبكسل عند عرض مرجعي 390: ±95px كحد أقصى، يُقاس تناسبياً مع عرض الحاوية */
+    var swing=[0,60,95,60,0,-60,-95,-60];
+    function dxAt(idx){ return swing[((idx%swing.length)+swing.length)%swing.length]; }
+    function leftPct(dx){ return Math.round((50+dx/390*100)*100)/100; }
+    function shortTitle(t){ return t.replace(/\s*\([^)]*\)\s*$/,''); }
     var html='<div class="duo-roadmap">';
     var globalIdx=0;
     sections.forEach(function(sec,secIdx){
@@ -279,8 +284,8 @@
       html+='<section class="unit-banner" style="--unit:'+esc(course.color||'#3fa46a')+'"><div class="unit-top">'+courseTile(course)+
         '<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:900;opacity:.85">القسم '+(secIdx+1)+' من '+sections.length+' · '+esc(course.title)+'</p><h3>'+esc(sec)+'</h3><p>'+done+' من '+secLessons.length+' دروس · '+secPct+'٪</p></div>'+UI.miniRing(secPct)+'</div>'+
         '<div class="unit-actions"><button class="btn small primary" data-go="cheat/'+course.id+'">'+I('book-open')+'الدليل</button><button class="btn small" data-go="quiz/'+course.id+'">'+I('target')+'اختبار الدورة</button></div></section>';
-      var topPad=96, gap=134, height=topPad+secLessons.length*gap+60;
-      var points=secLessons.map(function(l,i){ return {x:offsets[(globalIdx+i)%offsets.length], y:topPad+i*gap}; });
+      var topPad=96, gap=146, height=topPad+secLessons.length*gap+60;
+      var points=secLessons.map(function(l,i){ var dx=dxAt(globalIdx+i); return {x:leftPct(dx), dx:dx, y:topPad+i*gap}; });
       var currentLocal=-1;
       secLessons.forEach(function(l,i){ if(l.id===currentId) currentLocal=i; });
       var donePoints=currentLocal>=0? points.slice(0,currentLocal+1) : (done===secLessons.length? points : []);
@@ -291,17 +296,28 @@
         var state=isDone?'done':(isCur?'current':'future');
         var stars=lessonStars(l);
         var iconName=nodeIconName(l,i,i===secLessons.length-1);
-        html+='<div class="duo-node-wrap" style="left:'+pt.x+'%;top:'+pt.y+'px">'+
+        var nextDx=dxAt(globalIdx+i+1), prevDx=dxAt(globalIdx+i-1);
+        var hasNext=i<secLessons.length-1;
+        var delta=hasNext? nextDx-pt.dx : pt.dx-prevDx;
+        /* التسمية بجانب العقدة لا تحتها: للداخل عند التأرجح، وعكس اتجاه القطعة التالية عند المركز */
+        var labelSide=pt.dx>0? 'side-left' : (pt.dx<0? 'side-right' : (delta>0? 'side-left' : 'side-right'));
+        html+='<div class="duo-node-wrap" data-dx="'+pt.dx+'" style="left:'+pt.x+'%;top:'+pt.y+'px">'+
           (isCur?'<span class="start-bubble">ابدأ</span>':'')+
           '<button class="duo-node '+state+'" style="--course:'+esc(course.color||'#3fa46a')+';--course-dark:color-mix(in srgb,'+esc(course.color||'#3fa46a')+' 62%,#071711)" data-node="'+l.id+'" aria-label="'+esc(l.title)+'" aria-expanded="false">'+I(iconName,{filled:true})+(isDone?'<span class="node-check">'+I('check',{filled:true})+'</span>':'')+'</button>'+
-          '<span class="node-label">'+esc(l.title)+'</span>'+(isDone?starsHTML(stars):'')+'</div>';
+          '<span class="node-label '+labelSide+'"><span class="lbl">'+esc(shortTitle(l.title))+'</span>'+(isDone?starsHTML(stars):'')+'</span></div>';
         if(i===1||i===5||isCur){
           var mascotKind=isCur?'coach':(i===1?'pawn':'queen');
-          var side=pt.x>=50?'left:4%':'right:4%';
-          html+='<span class="map-mascot" style="'+side+';top:'+pt.y+'px" aria-hidden="true">'+(window.Icons?Icons.mascot(mascotKind,'mascot'):'')+'</span>';
-          if(isCur) html+='<span class="map-speech" style="'+(pt.x>=50?'left:calc(4% + 76px)':'right:calc(4% + 76px)')+';top:'+(pt.y-28)+'px">أنت هنا، هيا نبدأ</span>';
+          /* التميمة عند منتصف القطعة التالية، في الجهة المقابلة لانحناء المسار فلا تغطيه ولا التسميات */
+          var midY=hasNext? pt.y+gap/2 : pt.y-gap/2;
+          var segDx=hasNext? (pt.dx+nextDx)/2 : (pt.dx+prevDx)/2;
+          var mSide=segDx>=0? 'left:2%' : 'right:2%';
+          html+='<span class="map-mascot" style="'+mSide+';top:'+midY+'px" aria-hidden="true">'+(window.Icons?Icons.mascot(mascotKind,'mascot'):'')+'</span>';
+          if(isCur) html+='<span class="map-speech" style="'+(segDx>=0?'left:calc(2% + 84px)':'right:calc(2% + 84px)')+';top:'+midY+'px">أنت هنا، هيا نبدأ</span>';
         }
-        if(i%3===2) html+='<span class="map-deco" style="'+(pt.x>=50?'left:12%':'right:12%')+';top:'+(pt.y+38)+'px">'+I('sparkles')+'</span>';
+        if(i%3===2&&hasNext){
+          var dSeg=(pt.dx+nextDx)/2;
+          html+='<span class="map-deco" style="'+(dSeg>=0?'left:27%':'right:27%')+';top:'+(pt.y+gap/2)+'px">'+I('sparkles')+'</span>';
+        }
       });
       html+='</div>';
       globalIdx+=secLessons.length;

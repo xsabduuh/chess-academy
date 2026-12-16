@@ -177,6 +177,8 @@
     var d=this.displayXY(p.sq);
     if(!animate) p.el.style.transition='none';
     p.el.style.transform='translate('+(d.x*100)+'%,'+(d.y*100)+'%)';
+    /* عمود a: إزاحة القطعة قليلاً عن الحافة اليسرى فلا تغطي زاويتها أرقام الصفوف */
+    p.el.classList.toggle('edge-a',d.x===0);
     if(!animate){ void p.el.offsetWidth; p.el.style.transition=''; }
   };
   Board.prototype.syncPieces=function(animate){
