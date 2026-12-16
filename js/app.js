@@ -27,6 +27,7 @@
   function courseIconName(c){ return {basics:'pawn',tactics:'lightning',strategy:'compass',openings:'flag',endgames:'castle',calculation:'brain'}[c.id]||'book-open'; }
   function courseTone(c){ return {basics:'green',tactics:'orange',strategy:'blue',openings:'purple',endgames:'green',calculation:'red'}[c.id]||''; }
   function courseTile(c,cls){ return '<span class="icon-tile '+courseTone(c)+' '+(cls||'')+'">'+I(courseIconName(c),{duotone:true})+'</span>'; }
+  function numOf(a,b){ return '<bdi class="num-pair">'+a+'</bdi> من <bdi class="num-pair">'+b+'</bdi>'; }
   function lessonStars(l){ var st=S(); if(st.lessonStars&&st.lessonStars[l.id]) return st.lessonStars[l.id]; return st.lessonsDone[l.id]?3:0; }
   function starsHTML(n,cls){
     var h='<span class="node-stars '+(cls||'')+'" aria-label="'+n+' من 3 نجوم">';
@@ -123,13 +124,13 @@
     var loading=!window.COURSES||!window.PUZZLES;
     var nxt=loading?null:nextLesson(); var dp=loading?null:dailyPuzzle();
     var html='<section class="hero home-hero"><div class="home-hero-top">'+(window.Icons?Icons.mascot('coach','mascot'):'')+
-      '<div><h1>جاهز لدرس اليوم؟</h1><p>خطوات قصيرة تفاعلية من الصفر، وكل المحتوى مجاني وبدون تسجيل دخول.</p></div></div>'+
+      '<div class="hero-text"><h1>جاهز لدرس اليوم؟</h1><p>خطوات قصيرة تفاعلية من الصفر، وكل المحتوى مجاني وبدون تسجيل دخول.</p></div></div>'+
       '<div class="home-actions"><button class="btn primary" data-go="'+(nxt? 'lesson/'+nxt.course.id+'/'+nxt.lesson.id : 'path')+'">'+I('play',{filled:true})+(nxt?'ابدأ التعلم':'جارٍ تجهيز درسك')+'</button>'+
       '<button class="btn" data-go="play">'+I('swords')+'العب ضد المحرك</button></div>'+
       '<div class="home-stats"><div class="home-stat"><span style="color:var(--orange)">'+I('flame',{filled:true})+'</span><b>'+st.streak+'</b><span>أيام متتالية</span></div>'+
       '<div class="home-stat"><span style="color:var(--gold2)">'+I('star',{filled:true})+'</span><b>'+st.xp+'</b><span>نقطة خبرة</span></div>'+
       '<div class="home-stat"><span style="color:#7be0a3">'+I('shield')+'</span><b>'+lp.level+'</b><span>المستوى</span></div></div></section>';
-    html+='<div class="card" style="margin-top:12px"><div class="ring-wrap">'+UI.progressRing(lp.pct,lp.level)+'<div><h3 style="margin:0">هدف اليوم: '+st.daily.xp+' / '+(st.dailyGoal||15)+' نقطة</h3><p class="muted small">'+(goalPct>=100?'أحسنت! أكملت هدف اليوم.':'حوالي 10 دقائق من اللعب تكفي لإكمال هدف اليوم.')+' بقي '+lp.toNext+' نقطة للمستوى التالي.</p></div></div><div class="progress" style="margin-top:10px"><i style="width:'+goalPct+'%"></i></div></div>';
+    html+='<div class="card" style="margin-top:12px"><div class="ring-wrap">'+UI.progressRing(goalPct,Math.round(goalPct)+'٪')+'<div><h3 style="margin:0">هدف اليوم: '+numOf(st.daily.xp,(st.dailyGoal||15))+' نقطة</h3><p class="muted small">'+(goalPct>=100?'أحسنت! أكملت هدف اليوم.':'حوالي 10 دقائق من اللعب تكفي لإكمال هدف اليوم.')+' بقي '+lp.toNext+' نقطة للمستوى التالي.</p></div></div><div class="progress" style="margin-top:10px"><i style="width:'+goalPct+'%"></i></div></div>';
     if(loading){
       html+='<div class="card loading-shimmer" style="margin-top:12px"><p class="muted">جارٍ تجهيز درسك التالي ولغز اليوم...</p></div>';
     } else if(nxt){
@@ -143,7 +144,7 @@
       ];
       html+='<h2>مهام اليوم</h2>'+quests.map(function(q){
         var done=q.cur>=q.goal;
-        return '<div class="quest"><div class="q-main"><span class="icon-tile '+q.tone+'" style="width:46px;height:46px;border-radius:14px">'+I(q.icon,{duotone:true})+'</span><div><b>'+esc(q.t)+'</b><div class="muted small">'+Math.min(q.cur,q.goal)+' / '+q.goal+' · +'+q.xp+' نقطة</div><div class="progress" style="width:150px;max-width:42vw;margin-top:5px"><i style="width:'+Math.min(100,q.cur/q.goal*100)+'%"></i></div></div></div>'+(done? '<span class="badge free">'+I('check')+'منجزة</span>' : '<span class="badge">قيد التقدم</span>')+'</div>';
+        return '<div class="quest"><div class="q-main"><span class="icon-tile '+q.tone+'" style="width:46px;height:46px;border-radius:14px">'+I(q.icon,{duotone:true})+'</span><div class="q-text"><b>'+esc(q.t)+'</b><div class="muted small">'+numOf(Math.min(q.cur,q.goal),q.goal)+' · +'+q.xp+' نقطة</div><div class="progress" style="width:min(150px,100%);margin-top:5px"><i style="width:'+Math.min(100,q.cur/q.goal*100)+'%"></i></div></div></div>'+(done? '<span class="badge free">'+I('check')+'منجزة</span>' : '<span class="badge">قيد التقدم</span>')+'</div>';
       }).join('');
     } else {
       html+='<div class="card" style="margin-top:12px"><h3>أكملت كل الدروس!</h3><p>راجع الألغاز والافتتاحيات وحسّن تصنيفك.</p><button class="btn primary" data-go="puzzles">إلى الألغاز</button></div>';
@@ -200,10 +201,16 @@
   }
   function smoothPath(points){
     if(!points.length) return '';
+    if(points.length===1) return 'M '+points[0].x+' '+points[0].y;
+    var SX=3.6; /* x is 0..100 across the map; scale to px-ish so tangents are visually true */
+    var P=points.map(function(p){ return {x:p.x*SX,y:p.y}; });
+    function fx(v){ return (v/SX).toFixed(2); }
     var d='M '+points[0].x+' '+points[0].y;
-    for(var i=1;i<points.length;i++){
-      var a=points[i-1], b=points[i], my=(a.y+b.y)/2;
-      d+=' C '+a.x+' '+my+', '+b.x+' '+my+', '+b.x+' '+b.y;
+    for(var i=0;i<P.length-1;i++){
+      var p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
+      var c1x=p1.x+(p2.x-p0.x)/6, c1y=p1.y+(p2.y-p0.y)/6;
+      var c2x=p2.x-(p3.x-p1.x)/6, c2y=p2.y-(p3.y-p1.y)/6;
+      d+=' C '+fx(c1x)+' '+c1y.toFixed(1)+', '+fx(c2x)+' '+c2y.toFixed(1)+', '+points[i+1].x+' '+points[i+1].y;
     }
     return d;
   }
@@ -246,11 +253,39 @@
         }
         if(i%3===2) html+='<span class="map-deco" style="'+(pt.x>=50?'left:12%':'right:12%')+';top:'+(pt.y+38)+'px">'+I('sparkles')+'</span>';
       });
-      html+='<div class="node-pop-host"></div></div>';
+      html+='</div>';
       globalIdx+=secLessons.length;
     });
     html+='<div class="map-finish"><button class="finish-node" data-go="quiz/'+course.id+'">'+I('crown',{filled:true})+'اختبار نهاية الدورة</button></div></div>';
     return html;
+  }
+  function closeNodeSheet(){
+    var back=document.querySelector('.node-sheet-back');
+    if(back) back.remove();
+    document.querySelectorAll('.duo-node[data-node]').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
+  }
+  function openNodeSheet(course,lesson,btn){
+    var lid=lesson.id;
+    var existing=document.querySelector('.node-sheet[data-lid="'+lid+'"]');
+    closeNodeSheet();
+    if(existing) return;
+    btn.setAttribute('aria-expanded','true');
+    var stars=lessonStars(lesson); var done=!!S().lessonsDone[lid];
+    var back=document.createElement('div');
+    back.className='node-sheet-back';
+    back.innerHTML='<div class="node-sheet" data-lid="'+lid+'" role="dialog" aria-modal="true" aria-label="'+esc(lesson.title)+'">'+
+      '<div class="sheet-handle"></div>'+
+      '<button class="sheet-close" aria-label="\u0625\u063a\u0644\u0627\u0642">'+I('x')+'</button>'+
+      '<h3>'+esc(lesson.title)+'</h3>'+
+      '<div class="sheet-meta"><span class="badge">'+I('book-open')+esc(lesson.section)+'</span><span class="badge">'+I('clock')+lesson.minutes+' \u062f\u0642\u0627\u0626\u0642</span><span class="badge">'+(done?I('check')+'\u0645\u0646\u062c\u0632':I('play')+'\u062f\u0631\u0633 \u062c\u062f\u064a\u062f')+'</span></div>'+
+      '<div class="sheet-stars">'+starsHTML(done?stars:0)+'<span>'+(done?'\u0646\u062c\u0648\u0645\u0643 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u062f\u0631\u0633':'\u064a\u0645\u0643\u0646\u0643 \u0643\u0633\u0628 \u062d\u062a\u0649 3 \u0646\u062c\u0648\u0645')+'</span></div>'+
+      '<button class="btn primary" data-go="lesson/'+course.id+'/'+lid+'">'+I('play',{filled:true})+(done?'\u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u062f\u0631\u0633':'\u0627\u0628\u062f\u0623 \u0627\u0644\u062f\u0631\u0633')+'</button></div>';
+    document.body.appendChild(back);
+    bindGo(back);
+    back.addEventListener('click',function(e){ if(e.target===back) closeNodeSheet(); });
+    back.querySelector('.sheet-close').addEventListener('click',closeNodeSheet);
+    var goBtn=back.querySelector('[data-go]'); if(goBtn) goBtn.addEventListener('click',closeNodeSheet);
+    if(window.UI&&UI.Sound) UI.Sound.move();
   }
   function bindRoadmap(root,course){
     var host=root||view;
@@ -258,19 +293,7 @@
       btn.addEventListener('click',function(){
         var lid=this.getAttribute('data-node');
         var lesson=lessonById(course.id,lid); if(!lesson) return;
-        var map=this.closest('.duo-map'); if(!map) return;
-        var popHost=map.querySelector('.node-pop-host');
-        var wasOpen=popHost.querySelector('.node-pop[data-lid="'+lid+'"]');
-        map.querySelectorAll('.duo-node').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
-        if(wasOpen){ popHost.innerHTML=''; return; }
-        this.setAttribute('aria-expanded','true');
-        var wrap=this.closest('.duo-node-wrap');
-        var x=parseFloat(wrap.style.left)||50; var y=parseFloat(wrap.style.top)||0;
-        var stars=lessonStars(lesson); var done=!!S().lessonsDone[lid];
-        popHost.innerHTML='<div class="node-pop" data-lid="'+lid+'" style="left:'+Math.max(24,Math.min(76,x))+'%;top:'+(y+88)+'px"><button class="pop-close" aria-label="إغلاق">'+I('x')+'</button><h3>'+esc(lesson.title)+'</h3><p>'+esc(lesson.section)+' · '+lesson.minutes+' دقائق'+(done?' · منجز':'')+'</p>'+(done?starsHTML(stars):'')+'<button class="btn primary" data-go="lesson/'+course.id+'/'+lid+'">'+I('play',{filled:true})+(done?'مراجعة الدرس':'ابدأ الدرس')+'</button></div>';
-        bindGo(popHost);
-        popHost.querySelector('.pop-close').addEventListener('click',function(){ popHost.innerHTML=''; btn.setAttribute('aria-expanded','false'); });
-        if(window.UI&&UI.Sound) UI.Sound.move();
+        openNodeSheet(course,lesson,this);
       });
     });
   }
@@ -309,7 +332,7 @@
       html+='<div class="chips">'+bands.map(function(b){return '<button class="chip '+(band===b?'on':'')+'" data-band="'+b+'">'+I('sliders')+'تصنيف '+b+'</button>';}).join('')+'</div>';
       html+='<div class="grid grid2">'+list.map(function(c){
         var cp=courseProgress(c);
-        return '<div class="card clickable"><div class="course-card-head">'+courseTile(c)+'<div class="grow"><h3 style="margin:0">'+esc(c.title)+'</h3><p class="muted small" style="margin:4px 0 0">'+esc(c.desc)+'</p></div><span class="badge free">'+I('lock-open')+'مجاني</span></div><div class="meta-row"><span class="badge">'+I('layers')+esc(c.theme)+'</span><span class="badge">'+I('target')+'تصنيف '+c.eloMin+'–'+c.eloMax+'</span><span class="badge">'+I('book-open')+cp.total+' درساً</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div><p class="muted small">أنجزت '+cp.done+' من '+cp.total+' ('+Math.round(cp.pct)+'٪)</p><button class="btn primary" data-go="course/'+c.id+'" style="width:100%">'+I('map')+'افتح خريطة الدورة</button></div>';
+        return '<div class="card clickable course-card"><div class="course-card-head">'+courseTile(c)+'<div class="course-card-text"><h3 style="margin:0">'+esc(c.title)+'</h3><p class="muted small" style="margin:4px 0 0">'+esc(c.desc)+'</p></div></div><div class="meta-row"><span class="badge free">'+I('lock-open')+'مجاني</span><span class="badge">'+I('layers')+esc(c.theme)+'</span><span class="badge">'+I('target')+'تصنيف '+c.eloMin+'–'+c.eloMax+'</span><span class="badge">'+I('book-open')+cp.total+' درساً</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div><p class="muted small">أنجزت '+cp.done+' من '+cp.total+' ('+Math.round(cp.pct)+'٪)</p><button class="btn primary" data-go="course/'+c.id+'" style="width:100%">'+I('map')+'افتح خريطة الدورة</button></div>';
       }).join('')+'</div>';
       if(!list.length) html+='<div class="card empty-state">'+(window.Icons?Icons.mascot('pawn','mascot'):'')+'<p>لا توجد دورات بهذا التصنيف. جرّب تصنيفاً آخر.</p></div>';
       view.innerHTML=html; bindGo(view);
@@ -342,7 +365,7 @@
       clearTimers(); if(replayTimer){ clearInterval(replayTimer); replayTimer=null; }
       var s=step(); taskPos=0; taskDone=false; hintStage=0; quizSel=null; quizChecked=false; replayIdx=0;
       var pct=Math.round(stepIdx/lesson.steps.length*100);
-      var html='<section class="lesson-screen"><header class="lesson-top"><div class="lesson-top-row"><button class="btn ghost small icon-only" data-go="course/'+c.id+'" aria-label="خروج من الدرس">'+I('x')+'</button><span class="lesson-title">'+esc(lesson.title)+'</span><span class="lesson-step">'+(stepIdx+1)+' / '+lesson.steps.length+'</span></div><div class="lesson-progress"><div class="progress"><i style="width:'+pct+'%"></i></div>'+I('star',{filled:true})+'</div></header>';
+      var html='<section class="lesson-screen"><header class="lesson-top"><div class="lesson-top-row"><button class="btn ghost small icon-only" data-go="course/'+c.id+'" aria-label="خروج من الدرس">'+I('x')+'</button><span class="lesson-title">'+esc(lesson.title)+'</span><span class="lesson-step"><bdi class="num-pair">'+(stepIdx+1)+' / '+lesson.steps.length+'</bdi></span></div><div class="lesson-progress"><div class="progress"><i style="width:'+pct+'%"></i></div>'+I('star',{filled:true})+'</div></header>';
       html+='<div class="lesson-scroll"><div id="coachBox">'+UI.coach(s.text)+'</div>';
       html+='<div id="fbBox"></div>';
       html+=boardHTML('lessonBoard');
@@ -468,12 +491,12 @@
       var xp=first?20:5; Store.addXP(xp); UI.Sound.complete(); renderTop();
       var mins=Math.max(1,Math.round((Date.now()-startTime)/60000));
       var idx=c.lessons.indexOf(lesson); var nextL=c.lessons[idx+1];
-      var week=[]; var days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+      var dayLetters=['\u062d','\u0646','\u062b','\u0631','\u062e','\u062c','\u0633']; var days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
       var html='<div class="lesson-complete">'+(window.Icons?Icons.mascot('coach','mascot complete-mascot'):'')+'<h1>أكملت الدرس!</h1><p class="muted">'+esc(lesson.title)+'</p><div class="complete-stars" aria-label="'+stars+' من 3 نجوم">'+[1,2,3].map(function(n){return '<span class="'+(n<=stars?'on':'')+'">'+I('star',{filled:n<=stars})+'</span>';}).join('')+'</div>'+
         '<div class="stat-cards"><div class="stat-card">'+I('star',{filled:true})+'<b id="xpCount">0</b>نقاط خبرة</div><div class="stat-card">'+I('clock')+'<b>'+mins+'</b>دقائق تعلم</div></div>';
       html+='<div class="card"><h3>سلسلة أيامك: '+st.streak+' يوم</h3><div class="week-row">';
-      for(var d=6;d>=0;d--){ var dt=new Date(); dt.setDate(dt.getDate()-d); var k=Store.todayKey(dt); html+='<i class="'+(st.activity[k]?'on':'')+'" title="'+days[dt.getDay()]+'">'+(st.activity[k]?I('flame',{filled:true}):'·')+'</i>'; }
-      html+='</div><p class="muted small" style="text-align:center">هدف اليوم: '+st.daily.xp+' / '+(st.dailyGoal||15)+' نقطة</p><div class="progress"><i style="width:'+Math.min(100,st.daily.xp/(st.dailyGoal||15)*100)+'%"></i></div></div>';
+      for(var d=6;d>=0;d--){ var dt=new Date(); dt.setDate(dt.getDate()-d); var k=Store.todayKey(dt); html+='<span class="week-day"><span class="week-letter">'+dayLetters[dt.getDay()]+'</span><i class="'+(st.activity[k]?'on':'')+(d===0?' today':'')+'" title="'+days[dt.getDay()]+'">'+(st.activity[k]?I('flame',{filled:true}):'·')+'</i></span>'; }
+      html+='</div><p class="muted small" style="text-align:center">هدف اليوم: '+numOf(st.daily.xp,(st.dailyGoal||15))+' نقطة</p><div class="progress"><i style="width:'+Math.min(100,st.daily.xp/(st.dailyGoal||15)*100)+'%"></i></div></div>';
       if(mistakes) html+='<p class="muted small" style="text-align:center">أخطأت '+mistakes+' مرة في هذا الدرس: الأخطاء جزء من التعلم، راجع الدرس لاحقاً لتثبيته.</p>';
       if(nextL) html+='<div class="card"><h3>الدرس التالي: '+esc(nextL.title)+'</h3><p class="muted small">'+nextL.minutes+' دقائق · '+esc(nextL.section)+'</p><button class="btn primary" data-go="lesson/'+c.id+'/'+nextL.id+'" style="width:100%">'+I('play',{filled:true})+'ابدأ الدرس التالي</button></div>';
       else html+='<div class="card"><h3>أنهيت الدورة كاملة!</h3><p>جرّب اختبار الدورة لقياس ما تعلمته.</p><button class="btn primary" data-go="quiz/'+c.id+'" style="width:100%">'+I('trophy')+'اختبار الدورة</button></div>';
@@ -569,7 +592,7 @@
       (st.puzzles.mistakes.length? '<button class="btn" id="pzReview">مراجعة أخطائي ('+st.puzzles.mistakes.length+')</button>' : '')+'</div>'+
       '<h2>حسب الموضوع</h2><div class="tile-grid">'+
       themes.map(function(t){ var n=PUZZLES.filter(function(p){return p.theme===t;}).length; var solved=PUZZLES.filter(function(p){return p.theme===t&&st.puzzles.solved[p.id];}).length;
-        return '<button class="tile pz-theme" data-theme="'+esc(t)+'"><span class="icon-tile orange">'+I(puzzleThemeIcon(t),{duotone:true})+'</span>'+esc(t)+'<small>'+solved+' / '+n+' محلولة</small></button>'; }).join('')+'</div>';
+        return '<button class="tile pz-theme" data-theme="'+esc(t)+'"><span class="icon-tile orange">'+I(puzzleThemeIcon(t),{duotone:true})+'</span>'+esc(t)+'<small>'+numOf(solved,n)+' محلولة</small></button>'; }).join('')+'</div>';
     view.innerHTML=html;
     document.getElementById('pzStart').addEventListener('click',function(){ var p=pickPuzzle('مات في نقلة'); go('puzzle/'+p.id); });
     document.getElementById('pzDaily').addEventListener('click',function(){ go('puzzle/'+dailyPuzzle().id); });
@@ -675,19 +698,20 @@
       if(saved){ cfg.side=saved.side||'w'; cfg.level=saved.level||'beginner'; cfg.clock=!!saved.clock; times={w:saved.times?saved.times.w:600,b:saved.times?saved.times.b:600}; }
       else times={w:600,b:600};
       gameOver=false;
-      var html='<h1>'+(botMode?'معركة المحركات':'العب ضد المحرك')+'</h1>';
+      var setupHTML='';
+      var html='<h1 class="play-title">'+(botMode?'معركة المحركات':'العب ضد المحرك')+'</h1>';
       if(botMode){
-        html+='<p class="muted">شاهد محركين يلعبان مباراة كاملة وتعلّم من نقلاتهما. يمكنك الإيقاف المؤقت أو بدء مباراة جديدة.</p>';
+        setupHTML='<p class="muted small" style="margin-top:10px">شاهد محركين يلعبان مباراة كاملة وتعلّم من نقلاتهما. يمكنك الإيقاف المؤقت أو بدء مباراة جديدة.</p>';
       } else {
-        html+='<div class="card"><div class="row"><span><b>العب بـ:</b></span><button class="chip side-chip '+(cfg.side==='w'?'on':'')+'" data-side="w">الأبيض</button><button class="chip side-chip '+(cfg.side==='b'?'on':'')+'" data-side="b">الأسود</button></div>'+
+        setupHTML='<div class="card play-setup"><div class="row"><span><b>العب بـ:</b></span><button class="chip side-chip '+(cfg.side==='w'?'on':'')+'" data-side="w">الأبيض</button><button class="chip side-chip '+(cfg.side==='b'?'on':'')+'" data-side="b">الأسود</button></div>'+
           '<div class="row" style="margin-top:8px"><span><b>مستوى المحرك:</b></span>'+Object.keys(LEVELS).map(function(k){return '<button class="chip lvl-chip '+(cfg.level===k?'on':'')+'" data-lvl="'+k+'">'+LEVELS[k].name+'</button>';}).join('')+'</div>'+
           '<div class="row" style="margin-top:8px"><button class="chip '+(cfg.clock?'on':'')+'" id="clockToggle">ساعة 10 دقائق: '+(cfg.clock?'مفعلة':'معطلة')+'</button></div></div>';
       }
       html+='<div class="play-board-section"><div id="playTopBar"></div>'+boardHTML('playBoard')+'<div id="playBottomBar"></div></div><div id="playStatus"></div>'+
-        '<div class="row" style="justify-content:center;margin-top:10px">'+
+        '<div class="row play-actions">'+
         (botMode? '<button class="btn primary" id="botToggle">'+I('pause')+'إيقاف مؤقت</button><button class="btn" id="botNew">'+I('refresh')+'مباراة جديدة</button>' :
         '<button class="btn primary" id="newGame">'+I('refresh')+'مباراة جديدة</button><button class="btn" id="undoBtn">'+I('undo')+'تراجع</button><button class="btn danger" id="resignBtn">'+I('flag')+'استسلام</button><button class="btn" id="flipBtn">'+I('swap')+'قلب اللوحة</button>'+threatBtnHTML('playThreat')+'<button class="btn" id="pgnBtn">'+I('copy')+'نسخ النقلات</button>')+'</div>'+
-        '<h3>النقلات</h3><div class="movelist" id="moveList"></div>';
+        setupHTML+'<h3>النقلات</h3><div class="movelist" id="moveList"></div>';
       view.innerHTML=html;
       board=new BoardUI.Board(document.getElementById('playBoard'),{
         orientation: botMode? 'w' : (saved&&saved.orientation? saved.orientation : cfg.side), threatened:true,
@@ -985,20 +1009,21 @@
     var acc=st.puzzles.attempts? Math.round(st.puzzles.correct/st.puzzles.attempts*100):0;
     var html='<h1>تقدمي</h1><div class="card"><div class="ring-wrap">'+UI.progressRing(lp.pct,lp.level)+'<div><h3 style="margin:0">المستوى '+lp.level+'</h3><p class="muted small">'+st.xp+' نقطة خبرة · '+(st.gems||0)+' جوهرة (تُكسب بالتعلم فقط)</p><p class="muted small">سلسلة حالية '+st.streak+' يوم · الأفضل '+st.bestStreak+' يوم</p></div></div></div>';
     html+='<h2>سلسلة الأيام</h2><div class="streak-cal">';
-    for(var d=27;d>=0;d--){ var dt=new Date(); dt.setDate(dt.getDate()-d); var k=Store.todayKey(dt); html+='<i class="'+(st.activity[k]?'on':'')+(d===0?' today':'')+'">'+dt.getDate()+'</i>'; }
+    var calLetters=['\u062d','\u0646','\u062b','\u0631','\u062e','\u062c','\u0633'];
+    for(var d=27;d>=0;d--){ var dt=new Date(); dt.setDate(dt.getDate()-d); var k=Store.todayKey(dt); html+='<i class="'+(st.activity[k]?'on':'')+(d===0?' today':'')+'"><span class="cal-letter">'+calLetters[dt.getDay()]+'</span><span class="cal-num">'+dt.getDate()+'</span></i>'; }
     html+='</div>';
     html+='<h2>الإنجازات</h2>'+achievements().map(function(a){
       var done=a.cur>=a.goal;
-      return '<div class="ach '+(done?'unlocked':'')+'"><span class="ic">'+I(a.icon,{duotone:true,filled:done})+'</span><div style="flex:1"><b>'+esc(a.t)+'</b><div class="progress"><i style="width:'+Math.min(100,a.cur/a.goal*100)+'%"></i></div><span class="muted small">'+Math.min(a.cur,a.goal)+' / '+a.goal+'</span></div>'+(done?'<span class="badge free">مفتوح</span>':'')+'</div>';
+      return '<div class="ach '+(done?'unlocked':'')+'"><span class="ic">'+I(a.icon,{duotone:true,filled:done})+'</span><div class="ach-main"><b>'+esc(a.t)+'</b><div class="progress"><i style="width:'+Math.min(100,a.cur/a.goal*100)+'%"></i></div><span class="muted small">'+numOf(Math.min(a.cur,a.goal),a.goal)+'</span></div>'+(done?'<span class="badge free">مفتوح</span>':'')+'</div>';
     }).join('');
     html+='<h2>أرقامك</h2><div class="card">'+
       '<div class="kv"><span>دقة الألغاز</span><b>'+acc+'٪ ('+st.puzzles.correct+' من '+st.puzzles.attempts+')</b></div>'+
       '<div class="kv"><span>تصنيف الألغاز</span><b>'+st.puzzles.rating+'</b></div>'+
       '<div class="kv"><span>ألغاز للمراجعة</span><b>'+st.puzzles.mistakes.length+'</b></div>'+
       '<div class="kv"><span>مباريات ضد المحرك</span><b>'+st.games.played+' (فوز '+st.games.won+' · تعادل '+st.games.drawn+' · خسارة '+st.games.lost+')</b></div>'+
-      '<div class="kv"><span>هدف اليوم</span><b>'+st.daily.xp+' / '+(st.dailyGoal||15)+' نقطة</b></div></div>';
+      '<div class="kv"><span>هدف اليوم</span><b>'+numOf(st.daily.xp,(st.dailyGoal||15))+' نقطة</b></div></div>';
     html+='<h2>تقدم الدورات</h2>'+COURSES.map(function(c){ var cp=courseProgress(c);
-      return '<div class="card" style="margin:8px 0"><div class="row between"><b>'+esc(c.title)+'</b><span class="muted small">'+cp.done+' / '+cp.total+'</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div></div>';
+      return '<div class="card" style="margin:8px 0"><div class="row between"><b>'+esc(c.title)+'</b><span class="muted small">'+numOf(cp.done,cp.total)+'</span></div><div class="progress"><i style="width:'+cp.pct+'%"></i></div></div>';
     }).join('');
     /* الإعدادات */
     var set=st.settings||{};

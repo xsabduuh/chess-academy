@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v4") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v4 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v5") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v5 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -154,8 +154,16 @@ function makeWindow(seed) {
   ok(!!w2.document.querySelector('.unit-banner') && !!w2.document.querySelector('.map-mascot svg'), 'لافتة وحدة وتميمة بجانب المسار');
   ok(noEmoji(pathHtml) && noGlyph(pathHtml), 'المسار بلا إيموجي ولا رموز شطرنج');
   w2.document.querySelector('.duo-node.current').click(); await sleep(40);
-  ok(!!w2.document.querySelector('.node-pop [data-go^="lesson/"]'), 'بطاقة العقدة تفتح بزر الدرس');
-  w2.document.querySelector('.node-pop [data-go]').click(); await sleep(250);
+  ok(!!w2.document.querySelector('.node-sheet-back .node-sheet [data-go^="lesson/"]'), 'بطاقة العقدة تفتح كبطاقة سفلية بزر الدرس');
+  ok(!w2.document.querySelector('.node-pop'), 'لا بطاقة عائمة فوق المسار');
+  const sheetStars = w2.document.querySelectorAll('.node-sheet .sheet-stars .node-stars svg');
+  ok(sheetStars.length === 3, 'بطاقة العقدة الحالية تعرض 3 نجوم ممكنة: ' + sheetStars.length);
+  ok(w2.document.querySelector('.node-sheet').textContent.includes('3'), 'نص النجوم في البطاقة السفلية');
+  w2.document.querySelector('.node-sheet-back').click(); await sleep(20);
+  ok(!w2.document.querySelector('.node-sheet'), 'النقر على الخلفية يغلق البطاقة السفلية');
+  w2.document.querySelector('.duo-node.current').click(); await sleep(40);
+  w2.document.querySelector('.node-sheet [data-go]').click(); await sleep(250);
+  ok(!w2.document.querySelector('.node-sheet'), 'البطاقة السفلية تُغلق عند بدء الدرس');
   ok(!!w2.document.querySelector('.lesson-screen') && !!w2.document.querySelector('.lesson-footer'), 'الدرس بملء الشاشة مع تذييل');
   const boardEl = w2.document.querySelector('.board');
   ok(!!boardEl && !!boardEl.closest('.board-stage') && !!boardEl.closest('.board-frame'), 'الرقعة داخل مكوّن المسرح والإطار');
@@ -169,6 +177,62 @@ function makeWindow(seed) {
   ok(read('js/app.js').includes('st.lessonStars[lesson.id]=Math.max'), 'نجوم الدرس تُحفظ عند الإكمال');
   const savedState = JSON.parse(w2.localStorage.getItem('chess_academy_v1') || '{}');
   ok(typeof (savedState.lessonStars || {}) === 'object', 'حقل نجوم الدروس في الحفظ');
+
+
+  /* 8) إصلاحات v2.1: فيض أفقي، بطاقات، منحنى، حلقة الهدف، أيام الأسبوع، اللعب */
+  ok(css.includes('grid-template-columns:minmax(0,1fr)'), 'عمود التطبيق minmax(0,1fr) فلا يتجاوز عرض الشاشة');
+  ok(/\.topbar\{[^}]*min-width:0/.test(css) && /\.bottom-nav\{[^}]*min-width:0/.test(css), 'الترويسة والتنقل قابلان للانكماش');
+  ok(css.includes('overflow-x:clip'), 'قص الفيض الأفقي على مستوى الصفحة');
+  ok(css.includes('.stat-pill.shield{display:none}'), 'حبة المستوى مخفية على الهواتف الضيقة فلا تُقص');
+  ok(css.includes('minmax(320px,1fr)'), 'شبكة الدورات بعرض أدنى أوسع');
+  ok(/\.course-card-text\{[^}]*flex:1 1 auto[^}]*min-width:0/.test(css), 'نص بطاقة الدورة يملأ البطاقة');
+  ok(/\.course-card-head\{[^}]*grid-template-columns:54px minmax\(0,1fr\)/.test(css), 'رأس البطاقة شبكة بأيقونة ونص مرن');
+  ok(/\.node-sheet-back\{[^}]*position:fixed[^}]*align-items:flex-end/.test(css), 'بطاقة العقدة مثبتة أسفل الشاشة');
+  ok(css.includes('sheetUp'), 'حركة انزلاق البطاقة السفلية');
+  ok(/\.coach\{[^}]*padding:2px 6px/.test(css) && /\.coach-bubble\{[^}]*min-width:0/.test(css), 'المدرب داخل الحواف عند العروض الضيقة');
+  ok(css.includes('.week-letter') && css.includes('.cal-letter'), 'حروف أيام الأسبوع في CSS');
+  ok(/body\.play-mode \.board-stage\{[^}]*padding:6px 6px 8px/.test(css), 'حشوة مضغوطة لمسرح اللعب');
+
+  const appSrc = read('js/app.js');
+  ok(appSrc.includes('progressRing(goalPct'), 'حلقة هدف اليوم تستخدم نسبة الهدف المحدودة');
+  ok(appSrc.includes('Math.min(100, st.daily.xp/(st.dailyGoal||15)*100)'), 'نسبة الهدف لا تتجاوز 100');
+  ok(appSrc.includes('numOf(st.daily.xp'), 'أرقام الهدف بصياغة «من» مع عزل ثنائي الاتجاه');
+  ok(appSrc.includes('week-letter') && appSrc.includes('cal-letter'), 'حروف الأيام تُرسم في الإكمال والتقدم');
+  ok(appSrc.indexOf('play-board-section') < appSrc.indexOf("setupHTML+'<h3>"), 'الرقعة قبل بطاقة الإعداد في صفحة اللعب');
+
+  w2.location.hash = '#courses'; await sleep(250);
+  const cardText = w2.document.querySelector('.course-card .course-card-text');
+  ok(!!cardText && cardText.textContent.length > 20, 'نص بطاقة الدورة موجود كاملاً');
+  const cardHead = w2.document.querySelector('.course-card .course-card-head');
+  ok(cardHead && cardHead.children.length === 2, 'رأس البطاقة: أيقونة ونص فقط بلا شارة تزاحم النص');
+  ok(!!w2.document.querySelector('.course-card .meta-row .badge.free'), 'شارة مجاني في صف البيانات لا في الرأس');
+
+  w2.location.hash = '#course/basics'; await sleep(250);
+  const trackDs = [...w2.document.querySelectorAll('.duo-path path.track')].map(p => p.getAttribute('d'));
+  const trackD = trackDs.find(d => d.includes(' C ')) || '';
+  ok(!!trackD, 'مسار الخريطة يستخدم منحنيات C');
+  const nums = trackD.match(/-?\d+\.?\d*/g).map(Number);
+  ok(nums.length > 6 && Math.abs(nums[2] - nums[0]) > 0.5, 'نقطة تحكم المنحنى قطرية لا عمودية (مماس سلس): ' + nums[0] + ' -> ' + nums[2]);
+
+  const today = new Date();
+  const tk = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+  const w3 = makeWindow({ xp: 60, dailyGoal: 15, daily: { date: tk, xp: 60, lessons: 3, puzzles: 0, openings: 0, games: 0 } });
+  w3.location.hash = '#home'; await sleep(300);
+  const ring = w3.document.querySelector('.ring');
+  ok(!!ring && ring.getAttribute('style').includes('--p:100'), 'حلقة الهدف ممتلئة عند تجاوز الهدف: ' + (ring && ring.getAttribute('style')));
+  const goalCard = [...w3.document.querySelectorAll('.card')].find(c => c.querySelector('.ring'));
+  ok(!!goalCard && goalCard.querySelector('.progress i').getAttribute('style').includes('width:100%'), 'شريط الهدف ممتلئ بما يوافق الحلقة');
+  ok(!!goalCard && goalCard.textContent.includes('60') && goalCard.textContent.includes('15') && goalCard.textContent.includes('من'), 'نص الهدف بصياغة واضحة الاتجاه');
+
+  w2.location.hash = '#progress'; await sleep(250);
+  const calLetters = w2.document.querySelectorAll('.streak-cal .cal-letter');
+  ok(calLetters.length === 28 && [...calLetters].every(e => e.textContent.trim().length === 1), 'حروف أيام الأسبوع في تقويم التقدم: ' + calLetters.length);
+
+  w2.location.hash = '#play'; await sleep(250);
+  const pb = w2.document.getElementById('playBoard');
+  const ps = w2.document.querySelector('.play-setup');
+  ok(!!pb && !!ps && (pb.compareDocumentPosition(ps) & 4) !== 0, 'رقعة اللعب تظهر قبل إعدادات المباراة');
+  ok(w2.document.querySelectorAll('#playBoard .piece-el svg.piece-svg').length === 32, 'قطع اللعب كاملة بعد إعادة الترتيب');
 
   console.log(failures ? ('فشل اختبار الدخان: ' + failures) : 'نجح اختبار الدخان كاملاً');
   process.exit(failures ? 1 : 0);
