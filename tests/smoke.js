@@ -115,7 +115,7 @@ function makeWindow(seed) {
   const css = read('css/style.css');
   ok(!/\.bottom-nav\{[^}]*overflow-x:(auto|scroll)/.test(css), 'شريط التنقل بلا تمرير أفقي');
   ok(/\.nav-item\{[^}]*flex:1 1 0/.test(css), 'تبويبات التنقل متساوية العرض');
-  ok(read('sw.js').includes("chess-academy-v5") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v5 يخزن القطع والأيقونات');
+  ok(read('sw.js').includes("chess-academy-v6") && read('sw.js').includes('pieces-data.js') && read('sw.js').includes('icons.js'), 'عامل الخدمة v6 يخزن القطع والأيقونات');
   ok(read('js/render.js').includes('٪') && !/['"]%['"]/.test(read('js/render.js')), 'علامة ٪ العربية في الحلقات');
 
 
@@ -219,7 +219,10 @@ function makeWindow(seed) {
   const w3 = makeWindow({ xp: 60, dailyGoal: 15, daily: { date: tk, xp: 60, lessons: 3, puzzles: 0, openings: 0, games: 0 } });
   w3.location.hash = '#home'; await sleep(300);
   const ring = w3.document.querySelector('.ring');
-  ok(!!ring && ring.getAttribute('style').includes('--p:100'), 'حلقة الهدف ممتلئة عند تجاوز الهدف: ' + (ring && ring.getAttribute('style')));
+  const ringArc = ring && ring.querySelector('svg.ring-svg .ring-arc');
+  ok(!!ringArc && ringArc.getAttribute('stroke-dashoffset') === '0.00', 'قوس حلقة الهدف ممتلئ عند تجاوز الهدف: ' + (ringArc && ringArc.getAttribute('stroke-dashoffset')));
+  ok(!!ring && ring.querySelector('svg').getAttribute('preserveAspectRatio') === 'xMidYMid meet', 'حلقة الهدف SVG بلا تمدد (meet)');
+  ok(!!ring && ring.querySelector('svg').getAttribute('viewBox') === '0 0 84 84', 'حلقة الهدف viewBox مربع 84×84');
   const goalCard = [...w3.document.querySelectorAll('.card')].find(c => c.querySelector('.ring'));
   ok(!!goalCard && goalCard.querySelector('.progress i').getAttribute('style').includes('width:100%'), 'شريط الهدف ممتلئ بما يوافق الحلقة');
   ok(!!goalCard && goalCard.textContent.includes('60') && goalCard.textContent.includes('15') && goalCard.textContent.includes('من'), 'نص الهدف بصياغة واضحة الاتجاه');
@@ -233,6 +236,41 @@ function makeWindow(seed) {
   const ps = w2.document.querySelector('.play-setup');
   ok(!!pb && !!ps && (pb.compareDocumentPosition(ps) & 4) !== 0, 'رقعة اللعب تظهر قبل إعدادات المباراة');
   ok(w2.document.querySelectorAll('#playBoard .piece-el svg.piece-svg').length === 32, 'قطع اللعب كاملة بعد إعادة الترتيب');
+
+  /* 9) إصلاحات v2.2: حلقة دائرية، انحناء المسار، طبقة الإحداثيات */
+  ok(/\.ring\{[^}]*width:84px[^}]*height:84px[^}]*aspect-ratio:1\/1[^}]*flex:0 0 auto/.test(css), 'الحلقة مربعة ثابتة 84×84 بلا تمدد مرن');
+  ok(css.includes('.ring-wrap>div:not(.ring)') && !css.includes('.ring-wrap>div{'), 'قاعدة التمدد لا تشمل الحلقة');
+  ok(/\.ring-arc\{[^}]*stroke-dasharray|stroke-linecap:round/.test(css) && css.includes('.ring-arc{'), 'قوس الحلقة مرسوم بـ stroke');
+  ok(/\.mini-ring\{[^}]*width:46px[^}]*height:46px[^}]*aspect-ratio:1\/1/.test(css), 'الحلقة المصغرة مربعة أيضاً');
+
+  w2.location.hash = '#course/basics'; await sleep(250);
+  const duoSvgs = [...w2.document.querySelectorAll('.duo-path')];
+  const duoSvg = duoSvgs[0];
+  ok(!!duoSvg && duoSvgs.every(s => !s.hasAttribute('preserveAspectRatio')), 'مسار الخريطة بلا preserveAspectRatio=none');
+  const devAttr = Math.max(...duoSvgs.map(s => parseFloat(s.getAttribute('data-max-dev')) || 0));
+  ok(devAttr >= 12, 'انحراف المنحنى المقاس ≥12px: ' + devAttr);
+  const dFull = duoSvgs.map(s => s.querySelector('path.track').getAttribute('d')).sort((a, b) => b.length - a.length)[0];
+  const segNums = dFull.match(/-?\d+\.?\d*/g).map(Number);
+  let maxDev = 0;
+  for (let i = 2; i + 5 < segNums.length; i += 6) {
+    const p1x = segNums[i - 2], p1y = segNums[i - 1], c1x = segNums[i], c1y = segNums[i + 1], c2x = segNums[i + 2], c2y = segNums[i + 3], p2x = segNums[i + 4], p2y = segNums[i + 5];
+    const mx = (p1x + 3 * c1x + 3 * c2x + p2x) / 8, my = (p1y + 3 * c1y + 3 * c2y + p2y) / 8;
+    const cx = (p1x + p2x) / 2, cy = (p1y + p2y) / 2;
+    const vx = p2x - p1x, vy = p2y - p1y, len = Math.hypot(vx, vy) || 1;
+    maxDev = Math.max(maxDev, Math.abs(vx * (my - cy) - vy * (mx - cx)) / len);
+  }
+  ok(maxDev >= 12, 'انحراف منتصف المنحنى عن الوتر ≥12px (حساب مستقل): ' + maxDev.toFixed(1));
+  ok(duoSvg.getAttribute('viewBox').startsWith('0 0 360 '), 'viewBox المسار بالبكسل الفعلي: ' + duoSvg.getAttribute('viewBox'));
+
+  w2.location.hash = '#play'; await sleep(250);
+  const pb2 = w2.document.getElementById('playBoard');
+  ok(!!pb2.querySelector('.coords-layer'), 'طبقة إحداثيات مستقلة فوق القطع');
+  ok(pb2.querySelectorAll('.sq .coord').length === 0, 'الإحداثيات ليست داخل المربعات تحت القطع');
+  ok(pb2.querySelectorAll('.coords-layer .coord.file').length === 8, 'حروف الملفات a–h كاملة: ' + pb2.querySelectorAll('.coords-layer .coord.file').length);
+  ok(pb2.querySelectorAll('.coords-layer .coord.rank').length === 8, 'أرقام الصفوف كاملة');
+  const zOf = (sel) => { const m = css.match(new RegExp(sel.replace('.', '\\.') + '\\{[^}]*z-index:(\\d+)')); return m ? Number(m[1]) : -1; };
+  ok(zOf('.coords-layer') > zOf('.pieces-layer'), 'طبقة الإحداثيات فوق طبقة القطع: ' + zOf('.coords-layer') + ' > ' + zOf('.pieces-layer'));
+  ok(/\.coord\{[^}]*font-size:clamp\(10px/.test(css), 'حجم خط الإحداثيات مقروء');
 
   console.log(failures ? ('فشل اختبار الدخان: ' + failures) : 'نجح اختبار الدخان كاملاً');
   process.exit(failures ? 1 : 0);

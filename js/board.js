@@ -39,9 +39,10 @@
     this.bindPointer();
   }
   Board.prototype.build=function(){
-    this.el.innerHTML='<div class="board-grid"></div><div class="pieces-layer"></div><div class="arrows-layer"></div>';
+    this.el.innerHTML='<div class="board-grid"></div><div class="pieces-layer"></div><div class="coords-layer"></div><div class="arrows-layer"></div>';
     this.gridEl=this.el.querySelector('.board-grid');
     this.piecesEl=this.el.querySelector('.pieces-layer');
+    this.coordsEl=this.el.querySelector('.coords-layer');
     this.arrowsEl=this.el.querySelector('.arrows-layer');
     this.squareEls={};
     for(var r=0;r<8;r++) for(var f=0;f<8;f++){
@@ -115,6 +116,7 @@
     var showThreats=this.threatOverride!=null? this.threatOverride : (this.threatenedEnabled&&settings().threatened);
     if(showThreats){ threats=this.attackMap(defenderColor==='w'?'b':'w'); }
     var board=this.game.board();
+    var coordsHtml='';
     for(var sq in this.squareEls){
       var el=this.squareEls[sq];
       var f=FILES.indexOf(sq[0]), r=parseInt(sq[1]);
@@ -129,12 +131,15 @@
       el.className=cls;
       var inner='';
       var disp=this.displayXY(sq);
-      if(showCoords&&disp.x===0) inner+='<span class="coord rank">'+r+'</span>';
-      if(showCoords&&disp.y===7) inner+='<span class="coord file">'+FILES[f]+'</span>';
+      /* الإحداثيات في طبقة فوق القطع: لونها يعاكس لون مربعها فتبقى مقروءة والقطع على الحواف */
+      var onLight=((f+r)%2===1);
+      if(showCoords&&disp.x===0) coordsHtml+='<span class="coord rank '+(onLight?'on-light':'on-dark')+'" style="top:'+(disp.y*12.5)+'%">'+r+'</span>';
+      if(showCoords&&disp.y===7) coordsHtml+='<span class="coord file '+(onLight?'on-light':'on-dark')+'" style="left:'+(disp.x*12.5)+'%">'+FILES[f]+'</span>';
       var lm=this.legal.filter(function(m){return m.to===sq;})[0];
       if(lm) inner+= lm.captured||lm.flags.indexOf('e')>=0 ? '<span class="hint-cap"></span>' : '<span class="hint-dot"></span>';
       el.innerHTML=inner;
     }
+    if(this.coordsEl) this.coordsEl.innerHTML=coordsHtml;
     this.renderArrows();
   };
   Board.prototype.renderArrows=function(){

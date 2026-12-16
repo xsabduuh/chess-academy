@@ -40,11 +40,19 @@
     document.getElementById('modalClose').addEventListener('click',closeModal);
   }
   function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+  /* حلقة تقدم SVG حقيقية: viewBox مربع وقوس بـ stroke-dasharray — دائرة دائماً بلا تمدد */
+  function ringSVG(pct,size,r,sw){
+    var p=Math.min(100,Math.max(0,pct));
+    var c=2*Math.PI*r;
+    var off=(c*(1-p/100)).toFixed(2);
+    var ctr=size/2;
+    return '<svg class="ring-svg" viewBox="0 0 '+size+' '+size+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle class="ring-track" cx="'+ctr+'" cy="'+ctr+'" r="'+r+'" stroke-width="'+sw+'"/><circle class="ring-arc" cx="'+ctr+'" cy="'+ctr+'" r="'+r+'" stroke-width="'+sw+'" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off+'"/></svg>';
+  }
   function progressRing(pct,label){
-    return '<div class="ring" style="--p:'+Math.min(100,Math.max(0,pct))+'"><b>'+esc(label)+'</b></div>';
+    return '<div class="ring" role="img" aria-label="'+esc(label)+'">'+ringSVG(pct,84,36,9)+'<b>'+esc(label)+'</b></div>';
   }
   function miniRing(pct){
-    return '<span class="mini-ring" style="--p:'+Math.min(100,Math.max(0,pct))+'"><b>'+Math.round(pct)+'٪</b></span>';
+    return '<span class="mini-ring" role="img" aria-label="'+Math.round(pct)+'٪">'+ringSVG(pct,46,19,5)+'<b>'+Math.round(pct)+'٪</b></span>';
   }
   function copyText(txt,okMsg){
     function done(){ toast(okMsg||'تم النسخ'); }

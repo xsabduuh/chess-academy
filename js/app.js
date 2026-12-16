@@ -199,21 +199,71 @@
     if((idx+1)%4===0) return 'puzzle-node';
     return 'book-node';
   }
-  function smoothPath(points){
-    if(!points.length) return '';
-    if(points.length===1) return 'M '+points[0].x+' '+points[0].y;
-    var SX=3.6; /* x is 0..100 across the map; scale to px-ish so tangents are visually true */
-    var P=points.map(function(p){ return {x:p.x*SX,y:p.y}; });
-    function fx(v){ return (v/SX).toFixed(2); }
-    var d='M '+points[0].x+' '+points[0].y;
-    for(var i=0;i<P.length-1;i++){
-      var p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
-      var c1x=p1.x+(p2.x-p0.x)/6, c1y=p1.y+(p2.y-p0.y)/6;
-      var c2x=p2.x-(p3.x-p1.x)/6, c2y=p2.y-(p3.y-p1.y)/6;
-      d+=' C '+fx(c1x)+' '+c1y.toFixed(1)+', '+fx(c2x)+' '+c2y.toFixed(1)+', '+points[i+1].x+' '+points[i+1].y;
+  /* منحنى المسار بإحداثيات بكسل حقيقية: Catmull-Rom→Bézier بمماس قوي (0.36 من متجه الجارين
+     ≈ 0.7 من طول القطعة) فينحني بوضوح بين العقد كما في Duolingo، بلا أي تحجيم غير منتظم */
+  function duoCurve(points){
+    if(!points.length) return {d:'',maxDev:0};
+    function f(v){ return Math.round(v*10)/10; }
+    if(points.length===1) return {d:'M '+f(points[0].x)+' '+f(points[0].y),maxDev:0};
+    var K=0.36, maxDev=0;
+    var d='M '+f(points[0].x)+' '+f(points[0].y);
+    if(points.length===2){
+      /* قسمان فقط: قوس جانبي صريح بدل خط مستقيم */
+      var a=points[0], b=points[1], vx=b.x-a.x, vy=b.y-a.y, len=Math.sqrt(vx*vx+vy*vy)||1;
+      var px=-vy/len, py=vx/len, bow=len*0.16;
+      var q1={x:a.x+vx*0.33+px*bow, y:a.y+vy*0.33+py*bow};
+      var q2={x:b.x-vx*0.33+px*bow, y:b.y-vy*0.33+py*bow};
+      d+=' C '+f(q1.x)+' '+f(q1.y)+', '+f(q2.x)+' '+f(q2.y)+', '+f(b.x)+' '+f(b.y);
+      var mx2=(a.x+3*q1.x+3*q2.x+b.x)/8, my2=(a.y+3*q1.y+3*q2.y+b.y)/8;
+      maxDev=Math.abs(vx*(my2-(a.y+b.y)/2)-vy*(mx2-(a.x+b.x)/2))/len;
+      return {d:d,maxDev:Math.round(maxDev*10)/10,segments:[d.slice(('M '+f(a.x)+' '+f(a.y)).length)]};
     }
-    return d;
+    var segments=[];
+    for(var i=0;i<points.length-1;i++){
+      var p0=points[i-1]||points[i], p1=points[i], p2=points[i+1], p3=points[i+2]||p2;
+      var c1={x:p1.x+(p2.x-p0.x)*K, y:p1.y+(p2.y-p0.y)*K};
+      var c2={x:p2.x-(p3.x-p1.x)*K, y:p2.y-(p3.y-p1.y)*K};
+      var seg=' C '+f(c1.x)+' '+f(c1.y)+', '+f(c2.x)+' '+f(c2.y)+', '+f(p2.x)+' '+f(p2.y);
+      segments.push(seg);
+      d+=seg;
+      var mx=(p1.x+3*c1.x+3*c2.x+p2.x)/8, my=(p1.y+3*c1.y+3*c2.y+p2.y)/8;
+      var cx=(p1.x+p2.x)/2, cy=(p1.y+p2.y)/2;
+      var vx=p2.x-p1.x, vy=p2.y-p1.y, len=Math.sqrt(vx*vx+vy*vy)||1;
+      var dev=Math.abs(vx*(my-cy)-vy*(mx-cx))/len;
+      if(dev>maxDev) maxDev=dev;
+    }
+    return {d:d,maxDev:Math.round(maxDev*10)/10,segments:segments};
   }
+  /* يبني مسار كل خريطة بعرض حاويتها الفعلي بالبكسل (viewBox = حجم الحاوية تماماً) */
+  function layoutDuoPaths(root){
+    (root||document).querySelectorAll('.duo-map').forEach(function(map){
+      var svg=map.querySelector('.duo-path'); if(!svg) return;
+      var W=map.clientWidth||360;
+      var H=map.clientHeight||parseInt(map.style.height,10)||0;
+      var pts=[];
+      map.querySelectorAll('.duo-node-wrap').forEach(function(w){
+        pts.push({x:parseFloat(w.style.left)/100*W, y:parseFloat(w.style.top)});
+      });
+      if(!pts.length||!H) return;
+      svg.setAttribute('viewBox','0 0 '+W+' '+H);
+      svg.setAttribute('width',W);
+      svg.setAttribute('height',H);
+      svg.removeAttribute('preserveAspectRatio');
+      var full=duoCurve(pts);
+      svg.querySelector('.track').setAttribute('d',full.d);
+      svg.querySelector('.track-dash').setAttribute('d',full.d);
+      var doneEl=svg.querySelector('.done-track');
+      var doneCount=parseInt(svg.getAttribute('data-done-count'),10)||0;
+      /* الجزء المنجز يعيد استخدام قطع المنحنى الكامل نفسها فيطابق المسار تماماً */
+      if(doneEl&&doneCount>1&&full.segments) doneEl.setAttribute('d','M '+(Math.round(pts[0].x*10)/10)+' '+(Math.round(pts[0].y*10)/10)+full.segments.slice(0,doneCount-1).join(''));
+      svg.setAttribute('data-max-dev',full.maxDev);
+    });
+  }
+  var duoResizeT=null;
+  window.addEventListener('resize',function(){
+    clearTimeout(duoResizeT);
+    duoResizeT=setTimeout(function(){ layoutDuoPaths(document); },120);
+  });
   function roadmapHTML(course,compact){
     var st=S(); var sections=[]; var seen={};
     course.lessons.forEach(function(l){ if(!seen[l.section]){ seen[l.section]=true; sections.push(l.section); } });
@@ -235,7 +285,7 @@
       secLessons.forEach(function(l,i){ if(l.id===currentId) currentLocal=i; });
       var donePoints=currentLocal>=0? points.slice(0,currentLocal+1) : (done===secLessons.length? points : []);
       html+='<div class="duo-map" style="height:'+height+'px" data-section="'+esc(sec)+'">';
-      html+='<svg class="duo-path" viewBox="0 0 100 '+height+'" preserveAspectRatio="none" aria-hidden="true"><path class="track" d="'+smoothPath(points)+'"/><path class="track-dash" d="'+smoothPath(points)+'"/>'+(donePoints.length>1?'<path class="done-track" d="'+smoothPath(donePoints)+'"/>':'')+'</svg>';
+      html+='<svg class="duo-path" viewBox="0 0 360 '+height+'" data-done-count="'+donePoints.length+'" aria-hidden="true"><path class="track" d=""/><path class="track-dash" d=""/>'+(donePoints.length>1?'<path class="done-track" d=""/>':'')+'</svg>';
       secLessons.forEach(function(l,i){
         var isDone=!!st.lessonsDone[l.id]; var isCur=l.id===currentId; var pt=points[i];
         var state=isDone?'done':(isCur?'current':'future');
@@ -311,6 +361,7 @@
       else html+='<div class="card" style="margin-top:10px"><div class="row between"><span class="muted small">'+cp.done+' من '+cp.total+' درساً منجزاً</span><span class="badge '+(isDone?'free':'')+'">'+(isDone?I('check')+'منجزة':'مفتوحة مجاناً')+'</span></div><div class="progress" style="margin-top:8px"><i style="width:'+cp.pct+'%"></i></div></div>';
     });
     view.innerHTML=html; bindGo(view);
+    layoutDuoPaths(view);
     if(nxt) bindRoadmap(view,nxt.course);
     var cur=view.querySelector('.duo-node.current');
     if(cur) requestAnimationFrame(function(){ cur.scrollIntoView({block:'center',behavior:'smooth'}); });
@@ -351,6 +402,7 @@
       '<div class="unit-actions">'+(nxt?'<button class="btn small primary" data-go="lesson/'+c.id+'/'+nxt.id+'">'+I('play',{filled:true})+'تابع: '+esc(nxt.title)+'</button>':'<button class="btn small primary" data-go="quiz/'+c.id+'">'+I('trophy')+'اختبار الدورة</button>')+'<button class="btn small" data-go="quiz/'+c.id+'">'+I('target')+'الاختبار</button><button class="btn small" data-go="cheat/'+c.id+'">'+I('book-open')+'الدليل</button></div></section>'+
       '<p class="muted small" style="margin-top:10px">تقدمك: '+cp.done+' من '+cp.total+' درساً ('+Math.round(cp.pct)+'٪). اضغط أي عقدة لعرض الدرس، فكل الدروس مفتوحة.</p>'+roadmapHTML(c);
     view.innerHTML=html; bindGo(view); bindRoadmap(view,c);
+    layoutDuoPaths(view);
   }
 
   /* ===== مشغّل الدرس ===== */
