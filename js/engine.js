@@ -62,24 +62,66 @@
     return { move:pick.move, score:pick.score, san:pick.move.san };
   }
   /* بحث غير متزامن عبر عامل ويب حتى لا تتجمد الواجهة، مع بديل متزامن عند الحاجة */
-  var worker=null, workerFailed=false, reqSeq=0, pending={};
+  var worker=null, workerFailed=false, reqSeq=0, pending={}, warmed=false;
+  var REPLY_TIMEOUT=4000;
   function uciOf(m){ return m.from+m.to+(m.promotion||''); }
-  function bestMoveAsync(fen,depth,rand,cb){
-    if(!workerFailed && typeof Worker!=='undefined' && typeof window!=='undefined'){
-      try{
-        if(!worker){
-          worker=new Worker('js/engine-worker.js');
-          worker.onmessage=function(e){ var d=e.data; if(d&&pending[d.id]){ var fn=pending[d.id]; delete pending[d.id]; fn(d.uci? d : null); } };
-          worker.onerror=function(){ workerFailed=true; };
-        }
-        var id=++reqSeq; pending[id]=cb;
-        worker.postMessage({fen:fen,depth:depth,rand:rand||0,id:id});
-        return;
-      }catch(e){ workerFailed=true; }
-    }
+  function syncSearch(fen,depth,rand){
     var g=new Chess(fen); var r=bestMove(g,depth,rand);
-    setTimeout(function(){ cb(r? {uci:uciOf(r.move),san:r.san,score:r.score} : null); },0);
+    return r? {uci:uciOf(r.move),san:r.san,score:r.score} : null;
+  }
+  function killWorker(){
+    if(worker){ try{ worker.terminate(); }catch(e){} }
+    worker=null; warmed=false;
+  }
+  function flushPendingWithFallback(){
+    var ids=Object.keys(pending);
+    ids.forEach(function(id){
+      var p=pending[id]; delete pending[id];
+      if(p.timer) clearTimeout(p.timer);
+      p.cb(syncSearch(p.fen,p.depth,p.rand));
+    });
+  }
+  function ensureWorker(){
+    if(workerFailed || typeof Worker==='undefined' || typeof window==='undefined') return null;
+    if(worker) return worker;
+    try{
+      worker=new Worker('js/engine-worker.js');
+      worker.onmessage=function(e){
+        var d=e.data; if(!d) return;
+        if(d.id==='warmup'){ warmed=true; return; }
+        var p=pending[d.id]; if(!p) return;
+        delete pending[d.id];
+        if(p.timer) clearTimeout(p.timer);
+        p.cb(d.uci? d : syncSearch(p.fen,p.depth,p.rand));
+      };
+      worker.onerror=function(){ killWorker(); workerFailed=true; flushPendingWithFallback(); };
+      return worker;
+    }catch(e){ workerFailed=true; return null; }
+  }
+  /* تسخين العامل عند بدء التطبيق حتى لا تنتظر أول مباراة تحميله */
+  function warmup(){
+    var w=ensureWorker();
+    if(!w||warmed) return;
+    try{ w.postMessage({fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',depth:1,rand:0,id:'warmup'}); }catch(e){}
+  }
+  function bestMoveAsync(fen,depth,rand,cb){
+    var w=ensureWorker();
+    if(w){
+      var id=++reqSeq;
+      var timer=setTimeout(function(){
+        if(!pending[id]) return;
+        delete pending[id];
+        /* لا رد في الوقت المحدد: أعد إنشاء العامل وابحث متزامناً لهذه النقلة */
+        killWorker();
+        cb(syncSearch(fen,depth,rand));
+      },REPLY_TIMEOUT);
+      pending[id]={cb:cb,fen:fen,depth:depth,rand:rand||0,timer:timer};
+      try{ w.postMessage({fen:fen,depth:depth,rand:rand||0,id:id}); return; }
+      catch(e){ clearTimeout(timer); delete pending[id]; killWorker(); workerFailed=true; }
+    }
+    setTimeout(function(){ cb(syncSearch(fen,depth,rand)); },0);
   }
   var root=(typeof window!=='undefined')? window : self;
-  root.Engine={ evaluate:evaluate, bestMove:bestMove, bestMoveAsync:bestMoveAsync, VAL:VAL };
+  root.Engine={ evaluate:evaluate, bestMove:bestMove, bestMoveAsync:bestMoveAsync, warmup:warmup, VAL:VAL,
+    _setReplyTimeout:function(ms){ REPLY_TIMEOUT=ms; }, _isWarmed:function(){ return warmed; } };
 })();

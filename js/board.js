@@ -5,9 +5,17 @@
   var FILES='abcdefgh';
   function uci(m){ return m.from+m.to+(m.promotion||''); }
   function settings(){ try{ return (window.Store&&Store.get().settings)||{}; }catch(e){ return {}; } }
-  function pieceSrc(type,color){
-    var set=settings().pieceSet||'cburnett';
-    return 'assets/pieces/'+set+'/'+color+type.toUpperCase()+'.svg';
+  var svgUid=0;
+  /* قطع SVG مضمنة في js/pieces-data.js: تُحقن داخل الصفحة مباشرة، بلا أي طلب صور */
+  function pieceSVG(type,color,setOverride){
+    var set=setOverride||settings().pieceSet||'cburnett';
+    var code=color+type.toUpperCase();
+    var svg=window.PIECES&&PIECES[set]&&PIECES[set][code];
+    if(!svg) return '<span class="piece '+color+'">'+GLYPH[type]+'</span>';
+    var uid='ps'+(++svgUid);
+    return svg.replace(/id="([^"]+)"/g,'id="$1-'+uid+'"')
+              .replace(/url\(#([^)]+)\)/g,'url(#$1-'+uid+')')
+              .replace('<svg ','<svg class="piece-svg" aria-hidden="true" focusable="false" ');
   }
   function sound(name){ if(window.UI&&UI.Sound&&UI.Sound[name]) UI.Sound[name](); }
 
@@ -20,6 +28,7 @@
     this.onMove=opts.onMove||function(){};
     this.canMove=opts.canMove||function(){return true;};
     this.threatenedEnabled=opts.threatened===true;
+    this.threatOverride=null;
     this.selected=null; this.legal=[]; this.lastMove=null;
     this.arrows=opts.arrows||[]; this.highlightSq=null;
     this.pieces=[]; this.nextId=1;
@@ -103,7 +112,8 @@
     var showCoords=settings().coords!==false;
     var checkSq=this.game.in_check()? this.kingSquare(this.game.turn()) : null;
     var threats=null, defenderColor=this.game.turn();
-    if(this.threatenedEnabled&&settings().threatened){ threats=this.attackMap(defenderColor==='w'?'b':'w'); }
+    var showThreats=this.threatOverride!=null? this.threatOverride : (this.threatenedEnabled&&settings().threatened);
+    if(showThreats){ threats=this.attackMap(defenderColor==='w'?'b':'w'); }
     var board=this.game.board();
     for(var sq in this.squareEls){
       var el=this.squareEls[sq];
@@ -146,12 +156,17 @@
     var el=document.createElement('div');
     el.className='piece-el';
     el.setAttribute('aria-label',NAMES[type]);
-    var img=document.createElement('img');
-    img.src=pieceSrc(type,color); img.alt=''; img.draggable=false;
-    img.onerror=function(){ el.innerHTML='<span class="piece '+color+'">'+GLYPH[type]+'</span>'; };
-    el.appendChild(img);
+    el.innerHTML=pieceSVG(type,color);
     this.piecesEl.appendChild(el);
     return el;
+  };
+  Board.prototype.refreshPieceSet=function(){
+    this.pieces.forEach(function(p){ p.el.innerHTML=pieceSVG(p.type,p.color); });
+  };
+  Board.prototype.setThreatened=function(on){
+    this.threatenedEnabled=true;
+    this.threatOverride=!!on;
+    this.renderSquares();
   };
   Board.prototype.positionPiece=function(p,animate){
     var d=this.displayXY(p.sq);
@@ -287,7 +302,7 @@
   Board.prototype.askPromotion=function(color,cb){
     var root=document.getElementById('modalRoot');
     var btns=['q','r','b','n'].map(function(p){
-      return '<button class="promo-btn" data-p="'+p+'" aria-label="'+NAMES[p]+'"><img src="'+pieceSrc(p,color)+'" alt="" style="width:52px;height:52px" onerror="this.outerHTML=\'<span class=&quot;piece '+color+'&quot;>'+GLYPH[p]+'</span>\'"></button>';
+      return '<button class="promo-btn" data-p="'+p+'" aria-label="'+NAMES[p]+'">'+pieceSVG(p,color)+'</button>';
     }).join('');
     root.innerHTML='<div class="modal-back"><div class="modal"><h3 style="text-align:center">اختر قطعة الترقية</h3><div class="promo-row">'+btns+'</div><p class="muted small" style="text-align:center">غالباً الوزير هو الاختيار الأقوى.</p></div></div>';
     var bs=root.querySelectorAll('.promo-btn');
@@ -298,7 +313,7 @@
     var count={w:{p:0,n:0,b:0,r:0,q:0},b:{p:0,n:0,b:0,r:0,q:0}};
     var b=game.board();
     for(var r=0;r<8;r++) for(var f=0;f<8;f++){ var p=b[r][f]; if(p&&p.type!=='k') count[p.color][p.type]++; }
-    function missing(color){ var s=''; ['q','r','b','n','p'].forEach(function(t){ var n=Math.max(0,start[t]-count[color][t]); for(var i=0;i<n;i++) s+='<img class="cap-img" src="'+pieceSrc(t,color)+'" alt="" onerror="this.outerHTML=\''+GLYPH[t]+'\'">'; }); return s; }
+    function missing(color){ var s=''; ['q','r','b','n','p'].forEach(function(t){ var n=Math.max(0,start[t]-count[color][t]); for(var i=0;i<n;i++) s+='<span class="cap-piece">'+pieceSVG(t,color)+'</span>'; }); return s; }
     function mat(color){ var s=0; ['p','n','b','r','q'].forEach(function(t){ s+=count[color][t]*Engine.VAL[t]; }); return s; }
     var diff=Math.round((mat('w')-mat('b'))/100);
     return { byWhite:missing('b'), byBlack:missing('w'), diff:diff };
@@ -311,5 +326,5 @@
     }
     return html+'</table>';
   }
-  window.BoardUI={ Board:Board, GLYPH:GLYPH, NAMES:NAMES, capturedHTML:capturedHTML, moveListHTML:moveListHTML, uci:uci };
+  window.BoardUI={ Board:Board, GLYPH:GLYPH, NAMES:NAMES, capturedHTML:capturedHTML, moveListHTML:moveListHTML, uci:uci, pieceSVG:pieceSVG };
 })();

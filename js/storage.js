@@ -7,7 +7,7 @@
       settings:{ boardTheme:'classic', sound:true }, plan:null, dailyGoal:15,
       daily:{ date:null, xp:0, lessons:0, puzzles:0, openings:0, games:0 },
       puzzles:{ attempts:0, correct:0, rating:600, streak:0, bestStreak:0, solved:{}, mistakes:[], dailyDone:{} },
-      openings:{}, games:{ played:0, won:0, lost:0, drawn:0 }, createdAt:todayKey() };
+      openings:{}, games:{ played:0, won:0, lost:0, drawn:0 }, playGame:null, createdAt:todayKey() };
   }
   function load(){
     try{

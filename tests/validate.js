@@ -79,6 +79,16 @@ checks++; if (GLOSSARY.length < 30) fail('المعجم أقل من 30 مصطلح
     if (!fs.existsSync(f) || !fs.readFileSync(f, 'utf8').includes('<svg')) fail('ملف قطعة مفقود أو تالف: ' + set + '/' + code);
   });
 });
+/* القطع المضمنة: يجب أن تطابق الملفات حتى لا يعتمد الرسم على طلبات صور */
+vm.runInContext(fs.readFileSync(path.join(root, 'js', 'pieces-data.js'), 'utf8'), sandbox);
+['cburnett', 'merida', 'alpha'].forEach(function (set) {
+  ['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP'].forEach(function (code) {
+    checks++;
+    const embedded = sandbox.window.PIECES && sandbox.window.PIECES[set] && sandbox.window.PIECES[set][code];
+    const fileSvg = fs.readFileSync(path.join(root, 'assets', 'pieces', set, code + '.svg'), 'utf8').trim();
+    if (!embedded || embedded !== fileSvg) fail('قطعة مضمنة لا تطابق ملفها: ' + set + '/' + code);
+  });
+});
 console.log('الدورات:', COURSES.length, '| الدروس:', lessons, '| التمارين:', tasks, '| الإعادات:', replays, '| أسئلة الدروس:', quizSteps);
 console.log('الألغاز:', PUZZLES.length, '(ماتات:', matePuzzles + ') | الافتتاحيات:', OPENINGS.length, '| أسئلة الاختبارات:', quizCount, '| مصطلحات المعجم:', GLOSSARY.length);
 console.log('فحوصات:', checks, '| أخطاء:', errors);
